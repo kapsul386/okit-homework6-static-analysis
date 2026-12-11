@@ -1,0 +1,2595 @@
+$ python -m pytest -q
+FFF..FFFF......FFFFFFFFFFFFFFFFFFF...FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF  [100%]
+================================== FAILURES ===================================
+_____________ TestServerClientSystem.test_client_register_success _____________
+
+self = <TestServerClientSystem.TestServerClientSystem object at 0x00000168B85A5760>
+
+    def test_client_register_success(self):
+        #arrange
+        rand_value = randint(0, 2000)
+        login = f"loginRegisterCorrect_{rand_value}"
+    
+        #act
+>       account = self.client.register(login, "somePassword")
+
+tests\ru\hse\client\TestServerClientSystem.py:77: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.client.Client.Client object at 0x00000168BAEEB290>
+login = 'loginRegisterCorrect_402', password = 'somePassword'
+
+    def register(self, login, password):
+        size = len(self.account_manager.get_exceptions())
+        account = self.account_manager.register(login, password)
+        if account is None:
+            exs = self.account_manager.get_exceptions()[size:]
+            for oe in exs:
+                if oe.response.code in [
+                    OperationResponse.NULL_ARGUMENT,
+                    OperationResponse.ALREADY_INITIATED,
+                    OperationResponse.UNDEFINED_ERROR,
+                    OperationResponse.CONNECTION_ERROR
+                ]:
+>                   raise oe
+E                   ru.hse.OperationException.OperationException: <exception str() failed>
+
+src\ru\hse\client\Client.py:31: OperationException
+______________ TestServerClientSystem.test_client_login_success _______________
+
+self = <TestServerClientSystem.TestServerClientSystem object at 0x00000168BAD48830>
+
+    def test_client_login_success(self):
+        #arrange
+        rand_value = randint(0, 2000)
+        login = f"loginCorrectForRelogin_{rand_value}"
+>       account = self.client.register(login, "somePassword")
+
+tests\ru\hse\client\TestServerClientSystem.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:33: in register
+    print(oe)
+src\ru\hse\OperationException.py:9: in __str__
+    return str(self.response)
+src\ru\hse\OperationResponse.py:102: in __str__
+    sb += f"[{str(self.body)}]"
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.OperationResponse.OperationResponse object at 0x00000168BA1F8FE0>
+
+    def __str__(self) -> str:
+        sb = self.code_to_error_message(self.code)
+        if self.body is not None:
+            sb += f"[{str(self.body)}]"
+>           return sb()
+E           TypeError: 'str' object is not callable
+
+src\ru\hse\OperationResponse.py:103: TypeError
+_____________ TestServerlessAccountManagerAuth.test_login_success _____________
+
+self = <TestServerlessAccountManagerAuth.TestServerlessAccountManagerAuth object at 0x00000168BAD7EEA0>
+
+    def test_login_success(self):
+        #arrange
+        correct_login = "user"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(
+            correct_password)  # Предположим, что метод существует в классе или импортирован
+        correct_session = 1
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, correct_session)
+    
+        #arrange_2
+        account_manager = AccountManager(self.auth_source, self.data_source)
+    
+        #act
+>       account = account_manager.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BA1609B0>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+____ TestServerlessAccountManagerAuth.test_call_login_already_logged_local ____
+
+self = <TestServerlessAccountManagerAuth.TestServerlessAccountManagerAuth object at 0x00000168BAEB8200>
+
+    def test_call_login_already_logged_local(self):
+        #arrange
+        correct_login = "user"
+        incorrect_password = "somePassword"
+        encodedIncorrect = "mocked_encoded"
+        correct_session = 1
+    
+        #record
+        self.auth_source.login.side_effect = [
+            OperationResponse(OperationResponse.SUCCEED, correct_session),
+            OperationResponse(OperationResponse.ALREADY_LOGGED, correct_session)]
+    
+        #arrange_2
+        account_manager = AccountManager(self.auth_source, self.data_source)
+>       account_manager.login(correct_login, incorrect_password)
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:111: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB323230>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+____________ TestServerlessAccountManagerAuth.test_logout_success _____________
+
+self = <TestServerlessAccountManagerAuth.TestServerlessAccountManagerAuth object at 0x00000168BAEB84D0>
+
+    def test_logout_success(self):
+        # arrange
+        correct_login = "user"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        correct_session = 1
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, correct_session)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+    
+        # arrange_2
+        account_manager = AccountManager(self.auth_source, self.data_source)
+>       account = account_manager.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB3F48F0>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_______ TestServerlessAccountManagerAuth.test_logout_not_logged_remote ________
+
+self = <TestServerlessAccountManagerAuth.TestServerlessAccountManagerAuth object at 0x00000168BAEB86E0>
+
+    def test_logout_not_logged_remote(self):
+        # arrange
+        correct_login = "user"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        correct_session = 1
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, correct_session)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.NOT_LOGGED, None)
+    
+        # arrange_2
+        account_manager = AccountManager(self.auth_source, self.data_source)
+>       account = account_manager.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:166: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB3CC1D0>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+________ TestServerlessAccountManagerAuth.test_logout_not_logged_local ________
+
+self = <TestServerlessAccountManagerAuth.TestServerlessAccountManagerAuth object at 0x00000168BAEB8830>
+
+    def test_logout_not_logged_local(self):
+        # arrange
+        correct_login = "user"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        correct_session = 1
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, correct_session)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+    
+        # arrange_2
+        account_manager = AccountManager(self.auth_source, self.data_source)
+>       account = account_manager.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB491EE0>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_______ TestServerlessAccountManagerAuth.test_logout_incorrect_session ________
+
+self = <TestServerlessAccountManagerAuth.TestServerlessAccountManagerAuth object at 0x00000168BAEB9790>
+
+    def test_logout_incorrect_session(self):
+        # arrange
+        correct_login = "user"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        correct_session = 1
+        incorrect_session = 9
+        delta_correct_deposit = 100.0
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, correct_session)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.INCORRECT_SESSION, None)
+    
+        # arrange_2
+        account_manager = AccountManager(self.auth_source, self.data_source)
+>       account = account_manager.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:329: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB55D6A0>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___________ TestServerlessAccountModuleData.test_deposit_no_source ____________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEB9DC0>
+
+    def test_deposit_no_source(self):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        delta_correct = 100.0
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:20: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB556510>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+____________ TestServerlessAccountModuleData.test_deposit_success _____________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEB9C70>
+
+    def test_deposit_success(self):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        delta_correct = 100.0
+    
+        #record
+        self.data_source.deposit.return_value = OperationResponse(OperationResponse.SUCCEED, delta_correct)
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB570110>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_________ TestServerlessAccountModuleData.test_deposit_exceptions[2] __________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEB96D0>
+exception_code = 2
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_deposit_exceptions(self, exception_code):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        delta_correct = 100.0
+    
+        #record
+        self.data_source.deposit.return_value = OperationResponse(exception_code, None)
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:72: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB57D520>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_________ TestServerlessAccountModuleData.test_deposit_exceptions[11] _________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEB8B00>
+exception_code = 11
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_deposit_exceptions(self, exception_code):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        delta_correct = 100.0
+    
+        #record
+        self.data_source.deposit.return_value = OperationResponse(exception_code, None)
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:72: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB595370>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_________ TestServerlessAccountModuleData.test_deposit_exceptions[5] __________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEB8860>
+exception_code = 5
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_deposit_exceptions(self, exception_code):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        delta_correct = 100.0
+    
+        #record
+        self.data_source.deposit.return_value = OperationResponse(exception_code, None)
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:72: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB5C1C40>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___________ TestServerlessAccountModuleData.test_withdraw_no_source ___________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEB9EE0>
+
+    def test_withdraw_no_source(self):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        delta_withdraw = 100.0
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:90: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB5CEDB0>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___________ TestServerlessAccountModuleData.test_withdraw_no_money ____________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBA090>
+
+    def test_withdraw_no_money(self):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        init_balance = 50.0
+        delta_too_much_withdraw = 100.0
+    
+        #record
+        self.data_source.withdraw.return_value = OperationResponse(OperationResponse.NO_MONEY, init_balance)
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:112: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB5B8410>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+____________ TestServerlessAccountModuleData.test_withdraw_success ____________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBA240>
+
+    def test_withdraw_success(self):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        init_balance = 100.0
+        delta_correct_deposit = 100.0
+        delta_correct_withdraw = 100.0
+    
+        #record
+        deposit_response = OperationResponse(OperationResponse.SUCCEED, delta_correct_deposit)
+        withdraw_response = OperationResponse(OperationResponse.SUCCEED, delta_correct_deposit - delta_correct_withdraw)
+        self.data_source.deposit.return_value = deposit_response
+        self.data_source.withdraw.return_value = withdraw_response
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:140: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB606F00>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_________ TestServerlessAccountModuleData.test_withdraw_exceptions[2] _________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBA480>
+exception_code = 2
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_withdraw_exceptions(self, exception_code):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        init_balance = 50.0
+        delta_correct_withdraw = 100.0
+    
+        #record
+        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB627F80>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+________ TestServerlessAccountModuleData.test_withdraw_exceptions[11] _________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBA660>
+exception_code = 11
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_withdraw_exceptions(self, exception_code):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        init_balance = 50.0
+        delta_correct_withdraw = 100.0
+    
+        #record
+        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB647380>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_________ TestServerlessAccountModuleData.test_withdraw_exceptions[5] _________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBA720>
+exception_code = 5
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_withdraw_exceptions(self, exception_code):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        init_balance = 50.0
+        delta_correct_withdraw = 100.0
+    
+        #record
+        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:172: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB6522D0>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_________ TestServerlessAccountModuleData.test_get_balance_no_source __________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBA8A0>
+
+    def test_get_balance_no_source(self):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB65F9B0>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+__________ TestServerlessAccountModuleData.test_get_balance_success ___________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBAA50>
+
+    def test_get_balance_success(self):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        init_balance = 50.0
+    
+        #record
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, init_balance)
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:221: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB655790>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_______ TestServerlessAccountModuleData.test_get_balance_exceptions[2] ________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBAC90>
+exception_code = 2
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_get_balance_exceptions(self, exception_code):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        init_balance = 50.0
+    
+        #record
+        error_response = OperationResponse(exception_code, None)
+        self.data_source.get_balance.return_value = error_response
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:252: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB5F6ED0>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_______ TestServerlessAccountModuleData.test_get_balance_exceptions[11] _______
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBAE70>
+exception_code = 11
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_get_balance_exceptions(self, exception_code):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        init_balance = 50.0
+    
+        #record
+        error_response = OperationResponse(exception_code, None)
+        self.data_source.get_balance.return_value = error_response
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:252: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB695E50>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_______ TestServerlessAccountModuleData.test_get_balance_exceptions[5] ________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBAF30>
+exception_code = 5
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_get_balance_exceptions(self, exception_code):
+        #arrange
+        correct_login = "user"
+        correct_session = 1
+        init_balance = 50.0
+    
+        #record
+        error_response = OperationResponse(exception_code, None)
+        self.data_source.get_balance.return_value = error_response
+    
+        #arrange_2
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:252: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BAEBA960>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___________ TestServerlessAccountModuleData.test_account_get_login ____________
+
+self = <TestServerlessAccountModuleData.TestServerlessAccountModuleData object at 0x00000168BAEBB0B0>
+
+    def test_account_get_login(self):
+        #arrange
+        correct_login = "user"
+    
+        #act
+>       account = Account(correct_login)
+
+tests\ru\hse\client\TestServerlessAccountModuleData.py:269: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB676330>, login = 'user'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+____ TestServerlessClientIntegrationAuth.test_client_login_correct_success ____
+
+self = <TestServerlessClientIntegrationAuth.TestServerlessClientIntegrationAuth object at 0x00000168BAEBBAA0>
+
+    def test_client_login_correct_success(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+    
+        #act
+>       account = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB6A4770>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationAuth.test_client_logout_login_correct_success _
+
+self = <TestServerlessClientIntegrationAuth.TestServerlessClientIntegrationAuth object at 0x00000168BAEE8110>
+
+    def test_client_logout_login_correct_success(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+    
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB78F650>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationAuth.test_client_login_login_already_logged __
+
+self = <TestServerlessClientIntegrationAuth.TestServerlessClientIntegrationAuth object at 0x00000168BAEBBB90>
+
+    def test_client_login_login_already_logged(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+    
+        #record
+        self.auth_source.login.side_effect = [
+            OperationResponse(OperationResponse.SUCCEED, session_id),
+            OperationResponse(OperationResponse.ALREADY_LOGGED, None)
+        ]
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB80F170>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+__ TestServerlessClientIntegrationAuth.test_client_logout_not_logged_remote ___
+
+self = <TestServerlessClientIntegrationAuth.TestServerlessClientIntegrationAuth object at 0x00000168BAEBAB40>
+
+    def test_client_logout_not_logged_remote(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.NOT_LOGGED, None)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB860200>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___ TestServerlessClientIntegrationAuth.test_client_logout_not_logged_local ___
+
+self = <TestServerlessClientIntegrationAuth.TestServerlessClientIntegrationAuth object at 0x00000168BAEBA330>
+
+    def test_client_logout_not_logged_local(self):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        client = Client(self.auth_source, self.data_source)
+>       a = Account(correct_login)  # white box :(
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB8590D0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+____ TestServerlessClientIntegrationAuth.test_client_logout_logged_success ____
+
+self = <TestServerlessClientIntegrationAuth.TestServerlessClientIntegrationAuth object at 0x00000168BAEB85C0>
+
+    def test_client_logout_logged_success(self):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:174: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB8793A0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+____ TestServerlessClientIntegrationAuth.test_client_logout_exceptions[11] ____
+
+self = <TestServerlessClientIntegrationAuth.TestServerlessClientIntegrationAuth object at 0x00000168BAEE8320>
+exception_code = 11
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_logout_exceptions(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.return_value = OperationResponse(exception_code, None)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:199: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB89BDA0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+____ TestServerlessClientIntegrationAuth.test_client_logout_exceptions[5] _____
+
+self = <TestServerlessClientIntegrationAuth.TestServerlessClientIntegrationAuth object at 0x00000168BAEE84A0>
+exception_code = 5
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_logout_exceptions(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.return_value = OperationResponse(exception_code, None)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:199: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB927950>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationAuth.test_client_double_logout_logged_success _
+
+self = <TestServerlessClientIntegrationAuth.TestServerlessClientIntegrationAuth object at 0x00000168BAEE8620>
+
+    def test_client_double_logout_logged_success(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)  # Предположим, что метод get_encoded_password имитирован или существует в классе (используется как есть)
+        session_id = 1
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.side_effect = [
+            OperationResponse(OperationResponse.SUCCEED, None),
+            OperationResponse(OperationResponse.NOT_LOGGED, None)
+        ]
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       account = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB8B2750>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_get_balance_correct_success _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE90A0>
+
+    def test_client_get_balance_correct_success(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+    
+        #record (имитируем поведение)
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB967260>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_get_balance_local_not_logged_exceptions _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9250>
+
+    def test_client_get_balance_local_not_logged_exceptions(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.NOT_LOGGED, start_balance)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB8CE570>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+__ TestServerlessClientIntegrationData.test_client_get_balance_exceptions[2] __
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9460>
+exception_code = 2
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_client_get_balance_exceptions(self, exception_code):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.get_balance.return_value = OperationResponse(exception_code, start_balance)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB97A1B0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_get_balance_exceptions[11] __
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9640>
+exception_code = 11
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_client_get_balance_exceptions(self, exception_code):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.get_balance.return_value = OperationResponse(exception_code, start_balance)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BB980560>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+__ TestServerlessClientIntegrationData.test_client_get_balance_exceptions[5] __
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9700>
+exception_code = 5
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_client_get_balance_exceptions(self, exception_code):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.get_balance.return_value = OperationResponse(exception_code, start_balance)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BC9B4FE0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___ TestServerlessClientIntegrationData.test_client_deposit_correct_success ___
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9880>
+
+    def test_client_deposit_correct_success(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        delta_correct_deposit = 100.0
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.deposit.return_value = OperationResponse(OperationResponse.SUCCEED, delta_correct_deposit)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCA03290>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_deposit_correct_get_balance_test_success _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9A30>
+
+    def test_client_deposit_correct_get_balance_test_success(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        delta_correct_deposit = 100.0
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.deposit.return_value = OperationResponse(OperationResponse.SUCCEED, delta_correct_deposit)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, delta_correct_deposit)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:140: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BC99BCB0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_deposit_local_not_logged_exception _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9BE0>
+
+    def test_client_deposit_local_not_logged_exception(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_deposit = 100.0
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+        self.data_source.deposit.return_value = OperationResponse(OperationResponse.NOT_LOGGED, None)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:165: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BC9AD160>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_deposit_not_logged_exception_get_balance _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9D90>
+
+    def test_client_deposit_not_logged_exception_get_balance(self):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_deposit = 100.0
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+        self.data_source.deposit.return_value = OperationResponse(OperationResponse.NOT_LOGGED, None)
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:198: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCA14D70>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+____ TestServerlessClientIntegrationData.test_client_deposit_exceptions[2] ____
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9FA0>
+exception_code = 2
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_deposit_exceptions(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        delta_correct_deposit = 100.0
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.deposit.return_value = OperationResponse(exception_code, None)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:233: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCAE5370>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___ TestServerlessClientIntegrationData.test_client_deposit_exceptions[11] ____
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEA180>
+exception_code = 11
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_deposit_exceptions(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        delta_correct_deposit = 100.0
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.deposit.return_value = OperationResponse(exception_code, None)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:233: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCB61E20>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+____ TestServerlessClientIntegrationData.test_client_deposit_exceptions[5] ____
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEA240>
+exception_code = 5
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_deposit_exceptions(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        delta_correct_deposit = 100.0
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.deposit.return_value = OperationResponse(exception_code, None)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:233: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCB68200>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_deposit_exceptions_get_balance[2] _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEBAFF0>
+exception_code = 2
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_deposit_exceptions_get_balance(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_deposit = 100.0
+    
+        # record
+        self.auth_source.login.side_effect = [
+            OperationResponse(OperationResponse.SUCCEED, session_id),
+            OperationResponse(OperationResponse.SUCCEED, session_id)
+        ]
+        self.data_source.deposit.return_value = OperationResponse(exception_code, None)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:269: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCB4CD40>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_deposit_exceptions_get_balance[11] _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9CD0>
+exception_code = 11
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_deposit_exceptions_get_balance(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_deposit = 100.0
+    
+        # record
+        self.auth_source.login.side_effect = [
+            OperationResponse(OperationResponse.SUCCEED, session_id),
+            OperationResponse(OperationResponse.SUCCEED, session_id)
+        ]
+        self.data_source.deposit.return_value = OperationResponse(exception_code, None)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:269: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCA8A270>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_deposit_exceptions_get_balance[5] _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE99D0>
+exception_code = 5
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_deposit_exceptions_get_balance(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_deposit = 100.0
+    
+        # record
+        self.auth_source.login.side_effect = [
+            OperationResponse(OperationResponse.SUCCEED, session_id),
+            OperationResponse(OperationResponse.SUCCEED, session_id)
+        ]
+        self.data_source.deposit.return_value = OperationResponse(exception_code, None)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:269: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCB02DB0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_________ TestServerlessClientIntegrationData.test_withdraw_no_money __________
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE9340>
+
+    def test_withdraw_no_money(self):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        session_id = 1
+        more_balance_withdraw = 100.0
+        initial_balance = 50.0
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.withdraw.return_value = OperationResponse(OperationResponse.NO_MONEY,
+                                                                     initial_balance)  # Предполагаем метод "withdrawal" вместо "withdraw"
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       account = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:298: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCC4F2C0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+________ TestServerlessClientIntegrationData.test_withdraw_successful _________
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEE8560>
+
+    def test_withdraw_successful(self):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        session_id = 1
+        deposit_amount = 500.0
+        withdraw_amount = 200.0
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.deposit.return_value = OperationResponse(OperationResponse.SUCCEED, deposit_amount)
+        self.data_source.withdraw.return_value = OperationResponse(OperationResponse.SUCCEED,
+                                                                   deposit_amount - withdraw_amount)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       account = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:326: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCBEFCE0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+__ TestServerlessClientIntegrationData.test_withdraw_correct_balance_success __
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEA450>
+
+    def test_withdraw_correct_balance_success(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(
+            correct_password)  # Замените на актуальную реализацию получения хеша пароля
+        session_id = 1
+        start_balance = 0.0
+        delta_withdraw = 100.0
+        delta_deposit = 100.0
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.deposit.return_value = OperationResponse(OperationResponse.SUCCEED, delta_deposit)
+        self.data_source.withdraw.return_value = OperationResponse(OperationResponse.SUCCEED,
+                                                                   delta_deposit - delta_withdraw)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED,
+                                                                     delta_deposit - delta_withdraw)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       account = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:356: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCB95190>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___ TestServerlessClientIntegrationData.test_withdraw_not_logged_exception ____
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEA600>
+
+    def test_withdraw_not_logged_exception(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        delta_withdraw = 100.0
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+        self.data_source.withdraw.return_value = OperationResponse(OperationResponse.NOT_LOGGED, None)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       account = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:382: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCC05C10>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+__ TestServerlessClientIntegrationData.test_withdraw_not_logged_get_balance ___
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEA7B0>
+
+    def test_withdraw_not_logged_get_balance(self):
+        #arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_withdraw = 100.0
+    
+        #record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+        self.data_source.withdraw.return_value = OperationResponse(OperationResponse.NOT_LOGGED, None)
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+    
+        #arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       account = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:414: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCB9D370>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___ TestServerlessClientIntegrationData.test_client_withdraw_exceptions[2] ____
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEA9F0>
+exception_code = 2
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_withdraw_exceptions(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_withdraw = 100.0
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:448: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCD24F50>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___ TestServerlessClientIntegrationData.test_client_withdraw_exceptions[11] ___
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEABD0>
+exception_code = 11
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_withdraw_exceptions(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_withdraw = 100.0
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:448: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCD4FE30>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+___ TestServerlessClientIntegrationData.test_client_withdraw_exceptions[5] ____
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEAC90>
+exception_code = 5
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR,
+    ])
+    def test_client_withdraw_exceptions(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_withdraw = 100.0
+    
+        # record
+        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
+    
+        # arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:448: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCD548F0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_withdraw_exceptions_get_balance[2] _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEAEA0>
+exception_code = 2
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_client_withdraw_exceptions_get_balance(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_withdraw = 100.0
+    
+        # record
+        self.auth_source.login.side_effect = [
+            OperationResponse(OperationResponse.SUCCEED, session_id),
+            OperationResponse(OperationResponse.SUCCEED, session_id)
+        ]
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+    
+        # Arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:487: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCC8ED20>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_withdraw_exceptions_get_balance[11] _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEB0B0>
+exception_code = 11
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_client_withdraw_exceptions_get_balance(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_withdraw = 100.0
+    
+        # record
+        self.auth_source.login.side_effect = [
+            OperationResponse(OperationResponse.SUCCEED, session_id),
+            OperationResponse(OperationResponse.SUCCEED, session_id)
+        ]
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+    
+        # Arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:487: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCD23860>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+_ TestServerlessClientIntegrationData.test_client_withdraw_exceptions_get_balance[5] _
+
+self = <TestServerlessClientIntegrationData.TestServerlessClientIntegrationData object at 0x00000168BAEEB1A0>
+exception_code = 5
+
+    @pytest.mark.parametrize("exception_code", [
+        OperationResponse.NOT_LOGGED,
+        OperationResponse.CONNECTION_ERROR,
+        OperationResponse.UNDEFINED_ERROR
+    ])
+    def test_client_withdraw_exceptions_get_balance(self, exception_code):
+        # arrange
+        correct_login = "someLogin"
+        correct_password = "somePassword"
+        encoded_password = AccountManager.get_encoded_password(correct_password)
+        session_id = 1
+        start_balance = 0.0
+        delta_correct_withdraw = 100.0
+    
+        # record
+        self.auth_source.login.side_effect = [
+            OperationResponse(OperationResponse.SUCCEED, session_id),
+            OperationResponse(OperationResponse.SUCCEED, session_id)
+        ]
+        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
+        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
+        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+    
+        # Arrange_2
+        client = Client(self.auth_source, self.data_source)
+>       a = client.login(correct_login, correct_password)
+
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:487: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\ru\hse\client\Client.py:38: in login
+    account = self.account_manager.login(login, password)
+src\ru\hse\client\AccountManager.py:80: in login
+    response = self.call_login(login, hashed)
+src\ru\hse\client\AccountManager.py:123: in call_login
+    account = Account(login)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <ru.hse.Account.Account object at 0x00000168BCCEFEF0>
+login = 'someLogin'
+
+    def __init__(self, login):
+        self.storage: "Optional[IAccountDataSource]" = None
+        self.login = login
+        self._private_key = [None] * 256
+        self.active_session = None
+    
+>       r = random.Random(hash(login))
+E       NameError: name 'random' is not defined. Did you forget to import 'random'
+
+src\ru\hse\Account.py:15: NameError
+=========================== short test summary info ===========================
+FAILED tests/ru/hse/client/TestServerClientSystem.py::TestServerClientSystem::test_client_register_success
+FAILED tests/ru/hse/client/TestServerClientSystem.py::TestServerClientSystem::test_client_login_success
+FAILED tests/ru/hse/client/TestServerlessAccountManagerAuth.py::TestServerlessAccountManagerAuth::test_login_success
+FAILED tests/ru/hse/client/TestServerlessAccountManagerAuth.py::TestServerlessAccountManagerAuth::test_call_login_already_logged_local
+FAILED tests/ru/hse/client/TestServerlessAccountManagerAuth.py::TestServerlessAccountManagerAuth::test_logout_success
+FAILED tests/ru/hse/client/TestServerlessAccountManagerAuth.py::TestServerlessAccountManagerAuth::test_logout_not_logged_remote
+FAILED tests/ru/hse/client/TestServerlessAccountManagerAuth.py::TestServerlessAccountManagerAuth::test_logout_not_logged_local
+FAILED tests/ru/hse/client/TestServerlessAccountManagerAuth.py::TestServerlessAccountManagerAuth::test_logout_incorrect_session
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_deposit_no_source
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_deposit_success
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_deposit_exceptions[2]
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_deposit_exceptions[11]
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_deposit_exceptions[5]
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_withdraw_no_source
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_withdraw_no_money
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_withdraw_success
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_withdraw_exceptions[2]
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_withdraw_exceptions[11]
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_withdraw_exceptions[5]
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_get_balance_no_source
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_get_balance_success
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_get_balance_exceptions[2]
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_get_balance_exceptions[11]
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_get_balance_exceptions[5]
+FAILED tests/ru/hse/client/TestServerlessAccountModuleData.py::TestServerlessAccountModuleData::test_account_get_login
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationAuth.py::TestServerlessClientIntegrationAuth::test_client_login_correct_success
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationAuth.py::TestServerlessClientIntegrationAuth::test_client_logout_login_correct_success
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationAuth.py::TestServerlessClientIntegrationAuth::test_client_login_login_already_logged
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationAuth.py::TestServerlessClientIntegrationAuth::test_client_logout_not_logged_remote
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationAuth.py::TestServerlessClientIntegrationAuth::test_client_logout_not_logged_local
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationAuth.py::TestServerlessClientIntegrationAuth::test_client_logout_logged_success
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationAuth.py::TestServerlessClientIntegrationAuth::test_client_logout_exceptions[11]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationAuth.py::TestServerlessClientIntegrationAuth::test_client_logout_exceptions[5]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationAuth.py::TestServerlessClientIntegrationAuth::test_client_double_logout_logged_success
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_get_balance_correct_success
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_get_balance_local_not_logged_exceptions
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_get_balance_exceptions[2]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_get_balance_exceptions[11]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_get_balance_exceptions[5]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_deposit_correct_success
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_deposit_correct_get_balance_test_success
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_deposit_local_not_logged_exception
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_deposit_not_logged_exception_get_balance
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_deposit_exceptions[2]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_deposit_exceptions[11]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_deposit_exceptions[5]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_deposit_exceptions_get_balance[2]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_deposit_exceptions_get_balance[11]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_deposit_exceptions_get_balance[5]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_withdraw_no_money
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_withdraw_successful
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_withdraw_correct_balance_success
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_withdraw_not_logged_exception
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_withdraw_not_logged_get_balance
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_withdraw_exceptions[2]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_withdraw_exceptions[11]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_withdraw_exceptions[5]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_withdraw_exceptions_get_balance[2]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_withdraw_exceptions_get_balance[11]
+FAILED tests/ru/hse/client/TestServerlessClientIntegrationData.py::TestServerlessClientIntegrationData::test_client_withdraw_exceptions_get_balance[5]
+60 failed, 11 passed in 13.73s
+
+Exit code: 1

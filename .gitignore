@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.idea/
+reports/current/
+server/*.log
+server/*.script
+server/*.properties
+server/*.lck
+server/*.tmp/

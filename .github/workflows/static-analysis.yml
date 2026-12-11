@@ -1,0 +1,58 @@
+name: Static analysis
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: 1. black
+        run: python scripts/check.py black
+      - name: 2. flake8
+        run: python scripts/check.py flake8
+      - name: 3. Cognitive complexity <= 7
+        run: python scripts/check.py complexity
+      - name: 4. pyrefly
+        run: python scripts/check.py pyrefly
+      - name: 5. vulture (src)
+        run: python scripts/check.py vulture
+      - name: 6. bandit (src, all severities)
+        run: python scripts/check.py bandit
+      - name: 7. pytest (unit, integration and Java system tests)
+        run: python scripts/check.py pytest
+      - name: 8. vulture (tests and src)
+        run: python scripts/check.py vulture-tests
+      - name: 9. bandit (tests)
+        run: python scripts/check.py bandit-tests
+      - name: Publish Markdown report
+        if: always()
+        run: python scripts/check.py publish
+      - name: Upload factual report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: static-analysis-report
+          path: reports/current/
+          if-no-files-found: error
+          retention-days: 90
