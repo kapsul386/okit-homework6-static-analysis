@@ -49,6 +49,8 @@ Java-сервер из `server/` запускается и останавлив�
 - `reports/*-reviewed.*`: необработанные диагностики, разобранные в отчёте.
 - `reports/current/report.md`: фактический отчёт последнего локального запуска;
   создаётся автоматически и не хранится в Git.
+- `reports/github/report.md`: в архиве для сдачи - копия отчёта, скачанного
+  из artifact успешного GitHub Actions; `run.json` содержит ссылку и commit SHA.
 
 Открыть [GitHub Actions](https://github.com/kapsul386/okit-homework6-static-analysis/actions),
 выбрать успешный запуск `Static analysis`, прочитать Job summary и скачать

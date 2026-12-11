@@ -17,7 +17,7 @@ src\ru\hse\OperationResponse.py:136: unused attribute 'NO_MONEY_RESPONSE' (60% c
 src\ru\hse\OperationResponse.py:139: unused attribute 'ENCODING_ERROR_RESPONSE' (60% confidence)
 src\ru\hse\OperationResponse.py:142: unused attribute 'ALREADY_INITIATED_RESPONSE' (60% confidence)
 src\ru\hse\OperationResponse.py:145: unused attribute 'NULL_ARGUMENT_EXCEPTION' (60% confidence)
-tests\ru\hse\client\TestServerClientSystem.py:28: unused method 'server_for_tests' (60% confidence)
+tests\ru\hse\client\TestServerClientSystem.py:40: unused method 'server_for_tests' (60% confidence)
 tests\ru\hse\client\TestServerlessAccountManagerAuth.py:125: unused attribute 'side_effect' (60% confidence)
 tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:111: unused attribute 'side_effect' (60% confidence)
 tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:266: unused attribute 'side_effect' (60% confidence)

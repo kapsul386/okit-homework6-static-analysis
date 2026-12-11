@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 .idea/
 reports/current/
+reports/github/
 server/*.log
 server/*.script
 server/*.properties

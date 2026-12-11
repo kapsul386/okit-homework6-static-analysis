@@ -1,27 +1,39 @@
 import os
 import shutil
-import socket
 import time
 from pathlib import Path
 from subprocess import Popen, TimeoutExpired  # nosec B404
 from uuid import uuid4
 
 import pytest
+import requests
 
+from ru.hse.OperationResponse import OperationResponse
 from ru.hse.client.Client import Client
 
 
-def _wait_port(process, timeout_s=20.0):
+def _wait_api(process, timeout_s=20.0):
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         if process.poll() is not None:
-            raise RuntimeError("Java server exited before opening port 7000")
+            raise RuntimeError("Java server exited before its API became ready")
         try:
-            with socket.create_connection(("127.0.0.1", 7000), timeout=0.3):
+            response = requests.post(
+                "http://127.0.0.1:7000/account/balance",
+                json={"login": "readiness", "session": -1, "amount": 0.0},
+                timeout=0.5,
+            )
+            result = OperationResponse.from_string(response.text)
+            if (
+                response.status_code == 200
+                and result.code == OperationResponse.NOT_LOGGED
+            ):
                 return
-        except OSError:
+        except requests.RequestException:
             time.sleep(0.1)
-    raise RuntimeError("Java server did not start within the timeout")
+            continue
+        time.sleep(0.1)
+    raise RuntimeError("Java server API did not become ready within the timeout")
 
 
 class TestServerClientSystem:
@@ -46,7 +58,7 @@ class TestServerClientSystem:
                 stderr=log,
             )
             try:
-                _wait_port(process)
+                _wait_api(process)
                 yield
             finally:
                 process.terminate()

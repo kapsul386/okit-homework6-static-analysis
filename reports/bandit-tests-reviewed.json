@@ -1,6 +1,6 @@
 {
   "errors": [],
-  "generated_at": "2026-12-11T19:33:42Z",
+  "generated_at": "2026-12-11T19:39:30Z",
   "metrics": {
     "_totals": {
       "CONFIDENCE.HIGH": 169,
@@ -11,7 +11,7 @@
       "SEVERITY.LOW": 202,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 1398,
+      "loc": 1410,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -24,7 +24,7 @@
       "SEVERITY.LOW": 8,
       "SEVERITY.MEDIUM": 0,
       "SEVERITY.UNDEFINED": 0,
-      "loc": 66,
+      "loc": 78,
       "nosec": 0,
       "skipped_tests": 0
     },
@@ -96,7 +96,7 @@
   },
   "results": [
     {
-      "code": "5 from pathlib import Path\n6 from subprocess import Popen, TimeoutExpired  # nosec B404\n7 from uuid import uuid4\n",
+      "code": "4 from pathlib import Path\n5 from subprocess import Popen, TimeoutExpired  # nosec B404\n6 from uuid import uuid4\n",
       "col_offset": 0,
       "end_col_offset": 44,
       "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
@@ -107,16 +107,16 @@
       },
       "issue_severity": "LOW",
       "issue_text": "Consider possible security implications associated with the subprocess module.",
-      "line_number": 6,
+      "line_number": 5,
       "line_range": [
-        6
+        5
       ],
       "more_info": "https://bandit.readthedocs.io/en/1.9.4/blacklists/blacklist_imports.html#b404-import-subprocess",
       "test_id": "B404",
       "test_name": "blacklist"
     },
     {
-      "code": "41             # Only the supplied JAR is executed, using a resolved Java path, without a shell.\n42             process = Popen(  # nosec B603\n43                 [java, \"-jar\", jar.name],\n44                 cwd=workdir,\n45                 stdout=log,\n46                 stderr=log,\n47             )\n48             try:\n",
+      "code": "53             # Only the supplied JAR is executed, using a resolved Java path, without a shell.\n54             process = Popen(  # nosec B603\n55                 [java, \"-jar\", jar.name],\n56                 cwd=workdir,\n57                 stdout=log,\n58                 stderr=log,\n59             )\n60             try:\n",
       "col_offset": 22,
       "end_col_offset": 13,
       "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
@@ -127,123 +127,23 @@
       },
       "issue_severity": "LOW",
       "issue_text": "subprocess call - check for execution of untrusted input.",
-      "line_number": 42,
+      "line_number": 54,
       "line_range": [
-        42,
-        43,
-        44,
-        45,
-        46,
-        47
+        54,
+        55,
+        56,
+        57,
+        58,
+        59
       ],
       "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b603_subprocess_without_shell_equals_true.html",
       "test_id": "B603",
       "test_name": "subprocess_without_shell_equals_true"
     },
     {
-      "code": "64         account = self.client.register(login, \"somePassword\")\n65         assert account is not None\n66         # HSQLDB identity values start at zero; zero is a valid active session.\n",
+      "code": "76         account = self.client.register(login, \"somePassword\")\n77         assert account is not None\n78         # HSQLDB identity values start at zero; zero is a valid active session.\n",
       "col_offset": 8,
       "end_col_offset": 34,
-      "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 703,
-        "link": "https://cwe.mitre.org/data/definitions/703.html"
-      },
-      "issue_severity": "LOW",
-      "issue_text": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
-      "line_number": 65,
-      "line_range": [
-        65
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
-      "test_id": "B101",
-      "test_name": "assert_used"
-    },
-    {
-      "code": "66         # HSQLDB identity values start at zero; zero is a valid active session.\n67         assert account.active_session is not None\n68         assert self.client.logout(account)\n",
-      "col_offset": 8,
-      "end_col_offset": 49,
-      "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 703,
-        "link": "https://cwe.mitre.org/data/definitions/703.html"
-      },
-      "issue_severity": "LOW",
-      "issue_text": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
-      "line_number": 67,
-      "line_range": [
-        67
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
-      "test_id": "B101",
-      "test_name": "assert_used"
-    },
-    {
-      "code": "67         assert account.active_session is not None\n68         assert self.client.logout(account)\n69 \n",
-      "col_offset": 8,
-      "end_col_offset": 42,
-      "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 703,
-        "link": "https://cwe.mitre.org/data/definitions/703.html"
-      },
-      "issue_severity": "LOW",
-      "issue_text": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
-      "line_number": 68,
-      "line_range": [
-        68
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
-      "test_id": "B101",
-      "test_name": "assert_used"
-    },
-    {
-      "code": "74         account = self.client.login(login, \"somePassword\")\n75         assert account is not None\n76         assert account.active_session is not None\n",
-      "col_offset": 8,
-      "end_col_offset": 34,
-      "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 703,
-        "link": "https://cwe.mitre.org/data/definitions/703.html"
-      },
-      "issue_severity": "LOW",
-      "issue_text": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
-      "line_number": 75,
-      "line_range": [
-        75
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
-      "test_id": "B101",
-      "test_name": "assert_used"
-    },
-    {
-      "code": "75         assert account is not None\n76         assert account.active_session is not None\n77         assert self.client.logout(account)\n",
-      "col_offset": 8,
-      "end_col_offset": 49,
-      "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
-      "issue_confidence": "HIGH",
-      "issue_cwe": {
-        "id": 703,
-        "link": "https://cwe.mitre.org/data/definitions/703.html"
-      },
-      "issue_severity": "LOW",
-      "issue_text": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
-      "line_number": 76,
-      "line_range": [
-        76
-      ],
-      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
-      "test_id": "B101",
-      "test_name": "assert_used"
-    },
-    {
-      "code": "76         assert account.active_session is not None\n77         assert self.client.logout(account)\n",
-      "col_offset": 8,
-      "end_col_offset": 42,
       "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
       "issue_confidence": "HIGH",
       "issue_cwe": {
@@ -255,6 +155,106 @@
       "line_number": 77,
       "line_range": [
         77
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
+      "test_id": "B101",
+      "test_name": "assert_used"
+    },
+    {
+      "code": "78         # HSQLDB identity values start at zero; zero is a valid active session.\n79         assert account.active_session is not None\n80         assert self.client.logout(account)\n",
+      "col_offset": 8,
+      "end_col_offset": 49,
+      "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 703,
+        "link": "https://cwe.mitre.org/data/definitions/703.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "line_number": 79,
+      "line_range": [
+        79
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
+      "test_id": "B101",
+      "test_name": "assert_used"
+    },
+    {
+      "code": "79         assert account.active_session is not None\n80         assert self.client.logout(account)\n81 \n",
+      "col_offset": 8,
+      "end_col_offset": 42,
+      "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 703,
+        "link": "https://cwe.mitre.org/data/definitions/703.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "line_number": 80,
+      "line_range": [
+        80
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
+      "test_id": "B101",
+      "test_name": "assert_used"
+    },
+    {
+      "code": "86         account = self.client.login(login, \"somePassword\")\n87         assert account is not None\n88         assert account.active_session is not None\n",
+      "col_offset": 8,
+      "end_col_offset": 34,
+      "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 703,
+        "link": "https://cwe.mitre.org/data/definitions/703.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "line_number": 87,
+      "line_range": [
+        87
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
+      "test_id": "B101",
+      "test_name": "assert_used"
+    },
+    {
+      "code": "87         assert account is not None\n88         assert account.active_session is not None\n89         assert self.client.logout(account)\n",
+      "col_offset": 8,
+      "end_col_offset": 49,
+      "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 703,
+        "link": "https://cwe.mitre.org/data/definitions/703.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "line_number": 88,
+      "line_range": [
+        88
+      ],
+      "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
+      "test_id": "B101",
+      "test_name": "assert_used"
+    },
+    {
+      "code": "88         assert account.active_session is not None\n89         assert self.client.logout(account)\n",
+      "col_offset": 8,
+      "end_col_offset": 42,
+      "filename": "tests\\ru\\hse\\client\\TestServerClientSystem.py",
+      "issue_confidence": "HIGH",
+      "issue_cwe": {
+        "id": 703,
+        "link": "https://cwe.mitre.org/data/definitions/703.html"
+      },
+      "issue_severity": "LOW",
+      "issue_text": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "line_number": 89,
+      "line_range": [
+        89
       ],
       "more_info": "https://bandit.readthedocs.io/en/1.9.4/plugins/b101_assert_used.html",
       "test_id": "B101",
