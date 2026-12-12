@@ -1,5 +1,4 @@
-# These exceptions apply only to the separate tests/ audit, never to src/.
-# Test assertions are evaluated by pytest without -O. Passwords are mock data.
+# Только для tests. Пароли здесь вымышленные, а assert проверяет результат теста.
 skips: [B105]
 assert_used:
   skips: ['*/tests/*', 'tests/*']

@@ -1,65 +1,33 @@
-# Домашнее задание 6: статический анализ и CI
+# Домашняя работа 6. Статический анализ и CI
 
-Публичный репозиторий: https://github.com/kapsul386/okit-homework6-static-analysis
+[Разбор ошибок](REPORT.md) · [Запуск на GitHub](https://github.com/kapsul386/okit-homework6-static-analysis/actions/workflows/static-analysis.yml)
 
-## Запуск
+Проект проверяет клиент банковского счёта. В большинстве тестов ответы сервера
+задают заранее. Системные тесты запускают Java-сервер из папки `server/`.
 
-Использовать Python 3.12 и Java 21. Из корня проекта выполнить:
+## Как запустить
 
-```bash
-python -m venv .venv
-```
-
-Активировать окружение:
+Нужны Python 3.12, Java 21 и свободный порт 7000. Команды для PowerShell
+выполняются из папки с этим файлом.
 
 ```powershell
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe scripts/check.py all
 ```
 
-```bash
-# Linux/macOS
-source .venv/bin/activate
-```
+В Linux и macOS вместо `.venv\Scripts\python.exe` подойдёт `.venv/bin/python`.
+Если нужны только тесты, последнюю команду можно заменить на
+`.venv\Scripts\python.exe -m pytest -q`.
 
-Установить зависимости и запустить всю цепочку:
+## Где смотреть результат
 
-```bash
-python -m pip install -r requirements-dev.txt
-python scripts/check.py all
-```
+- После локального запуска открой `reports/current/report.md`. Если что-то
+  упало, последняя запись покажет команду и ошибку.
+- На GitHub открой [Actions](https://github.com/kapsul386/okit-homework6-static-analysis/actions)
+  и выбери запуск. В `static-analysis-report` лежат отчёт, логи и результаты pytest.
+- Чтобы сравнить код с исходным заданием, открой [changes.diff](reports/changes.diff).
+  Строки со знаком `-` удалены, а со знаком `+` добавлены.
 
-Порядок: black, flake8, когнитивная сложность (порог 7), pyrefly, vulture, bandit,
-pytest, дополнительный vulture для tests и дополнительный bandit для tests.
-Ненулевой код любой проверки останавливает цепочку. Скрытия ошибок нет.
-
-Для отдельного запуска всех тестов выполнить `python -m pytest -q`.
-Java-сервер из `server/` запускается и останавливается тестовой фикстурой;
-база и серверный лог создаются во временном каталоге pytest. Порт 7000 должен
-быть свободен. Переменную `SERVER_URL` использовать только для намеренного
-запуска системных тестов против уже работающего совместимого сервера.
-
-## Результаты
-
-- [Аналитический отчёт](REPORT.md): разбор ошибок, исправлений и исключений.
-- `reports/baseline-original/`: вывод проверок исходного ZIP.
-- `reports/baseline-parsable/`: вывод после единственного предварительного
-  исправления отступа `call_register`, чтобы увидеть остальные ошибки.
-- `reports/changes.diff`: полный diff исходных файлов src и tests.
-- `reports/*-reviewed.*`: необработанные диагностики, разобранные в отчёте.
-- `reports/current/report.md`: фактический отчёт последнего локального запуска;
-  создаётся автоматически и не хранится в Git.
-- `reports/github/report.md`: в архиве для сдачи - копия отчёта, скачанного
-  из artifact успешного GitHub Actions; `run.json` содержит ссылку и commit SHA.
-
-Открыть [GitHub Actions](https://github.com/kapsul386/okit-homework6-static-analysis/actions),
-выбрать успешный запуск `Static analysis`, прочитать Job summary и скачать
-artifact `static-analysis-report`. В нём находятся Markdown-отчёт, логи каждой
-проверки, коды возврата и JUnit XML с результатами тестов.
-
-Workflow: `.github/workflows/static-analysis.yml`. Запускать автоматически на
-push и pull_request; при необходимости использовать ручной workflow_dispatch.
-
-В архив для сдачи входят исходники, тесты, сервер с зависимостями, конфигурации,
-скрипт проверок, отчёты и `GitHubURL.txt`. Кэши, виртуальное окружение и настройки
-IDE не включаются.
+Сервер запускается и останавливается сам. Переменная `SERVER_URL` нужна только
+для проверки уже запущенного совместимого сервера.

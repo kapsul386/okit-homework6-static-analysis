@@ -148,8 +148,203 @@
 -        return OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
 -
 -    def init_data_storage(self, accounts_data):
--        self.storage = accounts_data+    def init_data_storage(self, accounts_data: IAccountDataSource | None) -> None:
-+        self.storage = accounts_data
++    def init_data_storage(self, accounts_data: IAccountDataSource | None) -> None:
+         self.storage = accounts_data
+--- before/src/ru/hse/OperationException.py
++++ after/src/ru/hse/OperationException.py
+@@ -1,9 +1,13 @@
++from ru.hse.OperationResponse import OperationResponse
++
++
+ class OperationException(Exception):
+-    def __init__(self, resp):
++    def __init__(self, resp: OperationResponse) -> None:
++        super().__init__(resp)
+         self.response = resp
+ 
+-    def to_result_string(self):
++    def to_result_string(self) -> str:
+         return self.response.to_result_string()
+ 
+-    def __str__(self):
++    def __str__(self) -> str:
+         return str(self.response)
+--- before/src/ru/hse/OperationResponse.py
++++ after/src/ru/hse/OperationResponse.py
+@@ -1,12 +1,9 @@
+ import base64
+-import pickle
+-from typing import Any, Optional, Union
++import pickle  # nosec B403
++from typing import Any, ClassVar
+ 
+-import javaobj
+ from javaobj import load
+ from io import BytesIO
+-
+-from javaobj.v2.transformers import JavaInt
+ 
+ 
+ class OperationResponse:
+@@ -25,17 +22,17 @@
+     CONNECTION_ERROR = 11
+ 
+     # Предопределенные экземпляры
+-    ACCOUNT_MANAGER_RESPONSE = None
+-    NO_USER_INCORRECT_PASSWORD_RESPONSE = None
+-    UNDEFINED_ERROR_RESPONSE = None
+-    NOT_LOGGED_RESPONSE = None
+-    INCORRECT_SESSION_RESPONSE = None
+-    SUCCEED_RESPONSE = None
+-    NO_MONEY_RESPONSE = None
+-    ENCODING_ERROR_RESPONSE = None
+-    ALREADY_INITIATED_RESPONSE = None
+-    NULL_ARGUMENT_EXCEPTION = None
+-    CONNECTION_ERROR_RESPONSE = None
++    ACCOUNT_MANAGER_RESPONSE: ClassVar["OperationResponse"]
++    NO_USER_INCORRECT_PASSWORD_RESPONSE: ClassVar["OperationResponse"]
++    UNDEFINED_ERROR_RESPONSE: ClassVar["OperationResponse"]
++    NOT_LOGGED_RESPONSE: ClassVar["OperationResponse"]
++    INCORRECT_SESSION_RESPONSE: ClassVar["OperationResponse"]
++    SUCCEED_RESPONSE: ClassVar["OperationResponse"]
++    NO_MONEY_RESPONSE: ClassVar["OperationResponse"]
++    ENCODING_ERROR_RESPONSE: ClassVar["OperationResponse"]
++    ALREADY_INITIATED_RESPONSE: ClassVar["OperationResponse"]
++    NULL_ARGUMENT_EXCEPTION: ClassVar["OperationResponse"]
++    CONNECTION_ERROR_RESPONSE: ClassVar["OperationResponse"]
+ 
+     def __init__(self, code: int, body: Any = None):
+         self.code = code
+@@ -53,30 +50,27 @@
+         return sb
+ 
+     @classmethod
+-    def from_string(cls, string: str) -> 'OperationResponse':
+-        ind = string.find("|")
++    def from_string(cls, string: str) -> "OperationResponse":
+         try:
+-            if ind > -1:
+-                code = int(string[:ind])
+-                string = string[ind+1:]
+-                ind = string.find("|")
+-                mode = int(string[:ind])
+-                if mode == 1:
+-                    return OperationResponse(code, string[ind+1:])
+-                elif mode == 2:
+-                    return OperationResponse(code, cls._response_from_string(string[ind+1:]))
+-                elif mode == 3:
+-                    return OperationResponse(code, cls.from_string(string[ind + 1 :]))
+-                elif False:
+-                    return 42
++            parts = string.split("|", 2)
++            code = int(parts[0])
++            if len(parts) == 1 and code >= 0:
++                return cls(code)
++            if len(parts) == 3:
++                return cls._parse_body(code, int(parts[1]), parts[2])
++        except Exception:
++            return cls(cls.UNDEFINED_ERROR, string)
++        return cls(cls.UNDEFINED_ERROR, string)
+ 
+-            code = int(string)
+-            if code >= 0:
+-                return OperationResponse(code, None)
+-        except (ValueError, Exception):
+-            pass
+-
+-        return OperationResponse(cls.UNDEFINED_ERROR, string)
++    @classmethod
++    def _parse_body(cls, code: int, mode: int, payload: str) -> "OperationResponse":
++        if mode == 1:
++            return cls(code, payload)
++        if mode == 2:
++            return cls(code, cls._response_from_string(payload))
++        if mode == 3:
++            return cls(code, cls.from_string(payload))
++        return cls(cls.UNDEFINED_ERROR, payload)
+ 
+     @classmethod
+     def code_to_error_message(cls, code: int) -> str:
+@@ -92,7 +86,7 @@
+             cls.ENCODING_ERROR: "ENCODING CANNOT BE MADE",
+             cls.ALREADY_INITIATED: "ACCOUNT WAS ALREADY INITIATED",
+             cls.NULL_ARGUMENT: "Null argument is prohibited",
+-            cls.CONNECTION_ERROR: "No connection to server"
++            cls.CONNECTION_ERROR: "No connection to server",
+         }
+         return messages.get(code, f"CODE_{code}")
+ 
+@@ -100,21 +94,16 @@
+         sb = self.code_to_error_message(self.code)
+         if self.body is not None:
+             sb += f"[{str(self.body)}]"
+-            return sb()
++            return sb
+         return sb
+ 
+     @staticmethod
+     def _response_to_string(obj: Any) -> str:
+         try:
+             serialized = pickle.dumps(obj)
+-            return base64.b64encode(serialized).decode('utf-8')
++            return base64.b64encode(serialized).decode("utf-8")
+         except Exception as e:
+             raise RuntimeError(f"Serialization error: {e}")
+-
+-    def helper_function():
+-        main_answer = 42
+-        return main_answer
+-        print("Answer to the main question is 42.")
+ 
+     @staticmethod
+     def _response_from_string(string: str) -> Any:
+@@ -126,15 +115,36 @@
+         except Exception as e:
+             raise RuntimeError(f"Deserialization error: {e}")
+ 
++
+ # Инициализация статических экземпляров после определения класса
+-OperationResponse.ACCOUNT_MANAGER_RESPONSE = OperationResponse(OperationResponse.ALREADY_LOGGED, None)
+-OperationResponse.NO_USER_INCORRECT_PASSWORD_RESPONSE = OperationResponse(OperationResponse.NO_USER_INCORRECT_PASSWORD, None)
+-OperationResponse.UNDEFINED_ERROR_RESPONSE = OperationResponse(OperationResponse.UNDEFINED_ERROR, None)
+-OperationResponse.NOT_LOGGED_RESPONSE = OperationResponse(OperationResponse.NOT_LOGGED, None)
+-OperationResponse.INCORRECT_SESSION_RESPONSE = OperationResponse(OperationResponse.INCORRECT_SESSION, None)
++OperationResponse.ACCOUNT_MANAGER_RESPONSE = OperationResponse(
++    OperationResponse.ALREADY_LOGGED, None
++)
++OperationResponse.NO_USER_INCORRECT_PASSWORD_RESPONSE = OperationResponse(
++    OperationResponse.NO_USER_INCORRECT_PASSWORD, None
++)
++OperationResponse.UNDEFINED_ERROR_RESPONSE = OperationResponse(
++    OperationResponse.UNDEFINED_ERROR, None
++)
++OperationResponse.NOT_LOGGED_RESPONSE = OperationResponse(
++    OperationResponse.NOT_LOGGED, None
++)
++OperationResponse.INCORRECT_SESSION_RESPONSE = OperationResponse(
++    OperationResponse.INCORRECT_SESSION, None
++)
+ OperationResponse.SUCCEED_RESPONSE = OperationResponse(OperationResponse.SUCCEED, None)
+-OperationResponse.NO_MONEY_RESPONSE = OperationResponse(OperationResponse.NO_MONEY, None)
+-OperationResponse.ENCODING_ERROR_RESPONSE = OperationResponse(OperationResponse.ENCODING_ERROR, None)
+-OperationResponse.ALREADY_INITIATED_RESPONSE = OperationResponse(OperationResponse.ALREADY_INITIATED, None)
+-OperationResponse.NULL_ARGUMENT_EXCEPTION = OperationResponse(OperationResponse.NULL_ARGUMENT, None)
+-OperationResponse.CONNECTION_ERROR_RESPONSE = OperationResponse(OperationResponse.CONNECTION_ERROR, None)
++OperationResponse.NO_MONEY_RESPONSE = OperationResponse(
++    OperationResponse.NO_MONEY, None
++)
++OperationResponse.ENCODING_ERROR_RESPONSE = OperationResponse(
++    OperationResponse.ENCODING_ERROR, None
++)
++OperationResponse.ALREADY_INITIATED_RESPONSE = OperationResponse(
++    OperationResponse.ALREADY_INITIATED, None
++)
++OperationResponse.NULL_ARGUMENT_EXCEPTION = OperationResponse(
++    OperationResponse.NULL_ARGUMENT, None
++)
++OperationResponse.CONNECTION_ERROR_RESPONSE = OperationResponse(
++    OperationResponse.CONNECTION_ERROR, None
++)
 --- before/src/ru/hse/client/AccountManager.py
 +++ after/src/ru/hse/client/AccountManager.py
 @@ -1,183 +1,206 @@
@@ -695,7 +890,8 @@
 -        except requests.ConnectionError as ce:
 -            return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
 -        except Exception as e:
--            return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))+            if result.returncode == 0:
+-            return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
++            if result.returncode == 0:
 +                return True
 +        return False
 --- before/src/ru/hse/client/Client.py
@@ -848,220 +1044,13 @@
 -            print(response)
 -        else:
 -            raise OperationException(response)
--        return float('nan')+    def withdraw(account: Account, amount: float) -> float:
+-        return float('nan')
++    def withdraw(account: Account, amount: float) -> float:
 +        return Client._balance_result(account.withdraw(amount))
 +
 +    @staticmethod
 +    def deposit(account: Account, amount: float) -> float:
 +        return Client._balance_result(account.deposit(amount))
---- before/src/ru/hse/IAccountDataSource.py
-+++ after/src/ru/hse/IAccountDataSource.py
-@@ -14,4 +14,4 @@
- 
-     @abstractmethod
-     def get_balance(self, login: str, session: int) -> OperationResponse:
--        pass+        pass
---- before/src/ru/hse/IAuthorizationSource.py
-+++ after/src/ru/hse/IAuthorizationSource.py
-@@ -18,4 +18,4 @@
- 
-     @abstractmethod
-     def ping(self, host: str, retry_count: int) -> bool:
--        pass+        pass
---- before/src/ru/hse/OperationException.py
-+++ after/src/ru/hse/OperationException.py
-@@ -1,9 +1,13 @@
-+from ru.hse.OperationResponse import OperationResponse
-+
-+
- class OperationException(Exception):
--    def __init__(self, resp):
-+    def __init__(self, resp: OperationResponse) -> None:
-+        super().__init__(resp)
-         self.response = resp
- 
--    def to_result_string(self):
-+    def to_result_string(self) -> str:
-         return self.response.to_result_string()
- 
--    def __str__(self):
--        return str(self.response)+    def __str__(self) -> str:
-+        return str(self.response)
---- before/src/ru/hse/OperationResponse.py
-+++ after/src/ru/hse/OperationResponse.py
-@@ -1,12 +1,9 @@
- import base64
--import pickle
--from typing import Any, Optional, Union
-+import pickle  # nosec B403
-+from typing import Any, ClassVar
- 
--import javaobj
- from javaobj import load
- from io import BytesIO
--
--from javaobj.v2.transformers import JavaInt
- 
- 
- class OperationResponse:
-@@ -25,17 +22,17 @@
-     CONNECTION_ERROR = 11
- 
-     # Предопределенные экземпляры
--    ACCOUNT_MANAGER_RESPONSE = None
--    NO_USER_INCORRECT_PASSWORD_RESPONSE = None
--    UNDEFINED_ERROR_RESPONSE = None
--    NOT_LOGGED_RESPONSE = None
--    INCORRECT_SESSION_RESPONSE = None
--    SUCCEED_RESPONSE = None
--    NO_MONEY_RESPONSE = None
--    ENCODING_ERROR_RESPONSE = None
--    ALREADY_INITIATED_RESPONSE = None
--    NULL_ARGUMENT_EXCEPTION = None
--    CONNECTION_ERROR_RESPONSE = None
-+    ACCOUNT_MANAGER_RESPONSE: ClassVar["OperationResponse"]
-+    NO_USER_INCORRECT_PASSWORD_RESPONSE: ClassVar["OperationResponse"]
-+    UNDEFINED_ERROR_RESPONSE: ClassVar["OperationResponse"]
-+    NOT_LOGGED_RESPONSE: ClassVar["OperationResponse"]
-+    INCORRECT_SESSION_RESPONSE: ClassVar["OperationResponse"]
-+    SUCCEED_RESPONSE: ClassVar["OperationResponse"]
-+    NO_MONEY_RESPONSE: ClassVar["OperationResponse"]
-+    ENCODING_ERROR_RESPONSE: ClassVar["OperationResponse"]
-+    ALREADY_INITIATED_RESPONSE: ClassVar["OperationResponse"]
-+    NULL_ARGUMENT_EXCEPTION: ClassVar["OperationResponse"]
-+    CONNECTION_ERROR_RESPONSE: ClassVar["OperationResponse"]
- 
-     def __init__(self, code: int, body: Any = None):
-         self.code = code
-@@ -53,30 +50,27 @@
-         return sb
- 
-     @classmethod
--    def from_string(cls, string: str) -> 'OperationResponse':
--        ind = string.find("|")
-+    def from_string(cls, string: str) -> "OperationResponse":
-         try:
--            if ind > -1:
--                code = int(string[:ind])
--                string = string[ind+1:]
--                ind = string.find("|")
--                mode = int(string[:ind])
--                if mode == 1:
--                    return OperationResponse(code, string[ind+1:])
--                elif mode == 2:
--                    return OperationResponse(code, cls._response_from_string(string[ind+1:]))
--                elif mode == 3:
--                    return OperationResponse(code, cls.from_string(string[ind + 1 :]))
--                elif False:
--                    return 42
-+            parts = string.split("|", 2)
-+            code = int(parts[0])
-+            if len(parts) == 1 and code >= 0:
-+                return cls(code)
-+            if len(parts) == 3:
-+                return cls._parse_body(code, int(parts[1]), parts[2])
-+        except Exception:
-+            return cls(cls.UNDEFINED_ERROR, string)
-+        return cls(cls.UNDEFINED_ERROR, string)
- 
--            code = int(string)
--            if code >= 0:
--                return OperationResponse(code, None)
--        except (ValueError, Exception):
--            pass
--
--        return OperationResponse(cls.UNDEFINED_ERROR, string)
-+    @classmethod
-+    def _parse_body(cls, code: int, mode: int, payload: str) -> "OperationResponse":
-+        if mode == 1:
-+            return cls(code, payload)
-+        if mode == 2:
-+            return cls(code, cls._response_from_string(payload))
-+        if mode == 3:
-+            return cls(code, cls.from_string(payload))
-+        return cls(cls.UNDEFINED_ERROR, payload)
- 
-     @classmethod
-     def code_to_error_message(cls, code: int) -> str:
-@@ -92,7 +86,7 @@
-             cls.ENCODING_ERROR: "ENCODING CANNOT BE MADE",
-             cls.ALREADY_INITIATED: "ACCOUNT WAS ALREADY INITIATED",
-             cls.NULL_ARGUMENT: "Null argument is prohibited",
--            cls.CONNECTION_ERROR: "No connection to server"
-+            cls.CONNECTION_ERROR: "No connection to server",
-         }
-         return messages.get(code, f"CODE_{code}")
- 
-@@ -100,21 +94,16 @@
-         sb = self.code_to_error_message(self.code)
-         if self.body is not None:
-             sb += f"[{str(self.body)}]"
--            return sb()
-+            return sb
-         return sb
- 
-     @staticmethod
-     def _response_to_string(obj: Any) -> str:
-         try:
-             serialized = pickle.dumps(obj)
--            return base64.b64encode(serialized).decode('utf-8')
-+            return base64.b64encode(serialized).decode("utf-8")
-         except Exception as e:
-             raise RuntimeError(f"Serialization error: {e}")
--
--    def helper_function():
--        main_answer = 42
--        return main_answer
--        print("Answer to the main question is 42.")
- 
-     @staticmethod
-     def _response_from_string(string: str) -> Any:
-@@ -126,15 +115,36 @@
-         except Exception as e:
-             raise RuntimeError(f"Deserialization error: {e}")
- 
-+
- # Инициализация статических экземпляров после определения класса
--OperationResponse.ACCOUNT_MANAGER_RESPONSE = OperationResponse(OperationResponse.ALREADY_LOGGED, None)
--OperationResponse.NO_USER_INCORRECT_PASSWORD_RESPONSE = OperationResponse(OperationResponse.NO_USER_INCORRECT_PASSWORD, None)
--OperationResponse.UNDEFINED_ERROR_RESPONSE = OperationResponse(OperationResponse.UNDEFINED_ERROR, None)
--OperationResponse.NOT_LOGGED_RESPONSE = OperationResponse(OperationResponse.NOT_LOGGED, None)
--OperationResponse.INCORRECT_SESSION_RESPONSE = OperationResponse(OperationResponse.INCORRECT_SESSION, None)
-+OperationResponse.ACCOUNT_MANAGER_RESPONSE = OperationResponse(
-+    OperationResponse.ALREADY_LOGGED, None
-+)
-+OperationResponse.NO_USER_INCORRECT_PASSWORD_RESPONSE = OperationResponse(
-+    OperationResponse.NO_USER_INCORRECT_PASSWORD, None
-+)
-+OperationResponse.UNDEFINED_ERROR_RESPONSE = OperationResponse(
-+    OperationResponse.UNDEFINED_ERROR, None
-+)
-+OperationResponse.NOT_LOGGED_RESPONSE = OperationResponse(
-+    OperationResponse.NOT_LOGGED, None
-+)
-+OperationResponse.INCORRECT_SESSION_RESPONSE = OperationResponse(
-+    OperationResponse.INCORRECT_SESSION, None
-+)
- OperationResponse.SUCCEED_RESPONSE = OperationResponse(OperationResponse.SUCCEED, None)
--OperationResponse.NO_MONEY_RESPONSE = OperationResponse(OperationResponse.NO_MONEY, None)
--OperationResponse.ENCODING_ERROR_RESPONSE = OperationResponse(OperationResponse.ENCODING_ERROR, None)
--OperationResponse.ALREADY_INITIATED_RESPONSE = OperationResponse(OperationResponse.ALREADY_INITIATED, None)
--OperationResponse.NULL_ARGUMENT_EXCEPTION = OperationResponse(OperationResponse.NULL_ARGUMENT, None)
--OperationResponse.CONNECTION_ERROR_RESPONSE = OperationResponse(OperationResponse.CONNECTION_ERROR, None)+OperationResponse.NO_MONEY_RESPONSE = OperationResponse(
-+    OperationResponse.NO_MONEY, None
-+)
-+OperationResponse.ENCODING_ERROR_RESPONSE = OperationResponse(
-+    OperationResponse.ENCODING_ERROR, None
-+)
-+OperationResponse.ALREADY_INITIATED_RESPONSE = OperationResponse(
-+    OperationResponse.ALREADY_INITIATED, None
-+)
-+OperationResponse.NULL_ARGUMENT_EXCEPTION = OperationResponse(
-+    OperationResponse.NULL_ARGUMENT, None
-+)
-+OperationResponse.CONNECTION_ERROR_RESPONSE = OperationResponse(
-+    OperationResponse.CONNECTION_ERROR, None
-+)
 --- before/tests/ru/hse/client/TestServerClientSystem.py
 +++ after/tests/ru/hse/client/TestServerClientSystem.py
 @@ -1,99 +1,89 @@
@@ -1160,7 +1149,7 @@
 +        for dependency in jar.parent.glob("*.jar"):
 +            shutil.copy2(dependency, workdir / dependency.name)
 +        with (workdir / "server.log").open("w", encoding="utf-8") as log:
-+            # Only the supplied JAR is executed, using a resolved Java path, without a shell.
++            # Путь к Java уже найден, имя JAR задано в тесте.
 +            process = Popen(  # nosec B603
 +                [java, "-jar", jar.name],
 +                cwd=workdir,
@@ -1199,7 +1188,7 @@
 -        assert account.active_session
 -
 -        self.client.logout(account)
-+        # HSQLDB identity values start at zero; zero is a valid active session.
++        # У первой сессии номер 0, поэтому проверяем именно None.
 +        assert account.active_session is not None
 +        assert self.client.logout(account)
  
@@ -1218,18 +1207,18 @@
          assert account is not None
 -        assert account.active_session
 -
--        self.client.logout(account)+        assert account.active_session is not None
+-        self.client.logout(account)
++        assert account.active_session is not None
 +        assert self.client.logout(account)
 --- before/tests/ru/hse/client/TestServerlessAccountManagerAuth.py
 +++ after/tests/ru/hse/client/TestServerlessAccountManagerAuth.py
-@@ -15,41 +15,43 @@
+@@ -15,41 +15,34 @@
          self.auth_source = mock.create_autospec(IAuthorizationSource)
  
      def test_login_success(self):
 -        #arrange
-+        # arrange
-         correct_login = "user"
-         correct_password = "somePassword"
+-        correct_login = "user"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(
 -            correct_password)  # Предположим, что метод существует в классе или импортирован
 -        correct_session = 1
@@ -1241,21 +1230,21 @@
 -        account_manager = AccountManager(self.auth_source, self.data_source)
 -
 -        #act
+-        account = account_manager.login(correct_login, correct_password)
+-
+-        #assert
++        correct_login = "user"
++        correct_password = "somePassword"
 +        correct_session = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, correct_session
 +        )
 +
-+        # arrange_2
 +        account_manager = AccountManager(self.auth_source, self.data_source)
 +
-+        # act
-         account = account_manager.login(correct_login, correct_password)
- 
--        #assert
-+        # assert
++        account = account_manager.login(correct_login, correct_password)
++
          assert account is not None, "Account is null after succeed login"
          assert account.active_session == correct_session, "Account session is incorrect"
 -        assert len(account_manager.get_exceptions()) == 0, "Exceptions should be empty after successful login"
@@ -1265,9 +1254,8 @@
  
      def test_call_login_invalid_credentials(self):
 -        #arrange
-+        # arrange
-         correct_login = "user"
-         incorrect_password = "wrongPassword"  # Исправлено: должно отличаться от корректного пароля в коде Java (в оригинале оба были somePassword)
+-        correct_login = "user"
+-        incorrect_password = "wrongPassword"  # Исправлено: должно отличаться от корректного пароля в коде Java (в оригинале оба были somePassword)
 -        encodedIncorrect = AccountManager.get_encoded_password(incorrect_password) if hasattr(AccountManager,
 -                                                                                              'get_encoded_password') else ""
 -
@@ -1278,27 +1266,25 @@
 -        account_manager = AccountManager(self.auth_source, self.data_source)
 -
 -        #act
++        correct_login = "user"
++        incorrect_password = "wrongPassword"
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.NO_USER_INCORRECT_PASSWORD, None
 +        )
 +
-+        # arrange_2
 +        account_manager = AccountManager(self.auth_source, self.data_source)
 +
-+        # act
          account = account_manager.login(correct_login, incorrect_password)
          exceptions = account_manager.get_exceptions()
  
-@@ -58,84 +60,115 @@
+@@ -58,285 +51,338 @@
          else:
              exc = None
  
 -        #assert
 -        assert account is None, "Account is not null after login with invalid credentials"
 -        assert len(exceptions) == 1, "AccountManager contains 0 or >1 exceptions after incorrect credentials login"
-+        # assert
 +        assert (
 +            account is None
 +        ), "Account is not null after login with invalid credentials"
@@ -1324,7 +1310,6 @@
  
      def test_call_login_already_logged_remote(self):
 -        #arrange
-+        # arrange
          correct_login = "user"
          incorrect_password = "somePassword"
 -        encodedIncorrect = "mocked_encoded"
@@ -1339,20 +1324,17 @@
 -        #act
 +        correct_session = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.ALREADY_LOGGED, correct_session
 +        )
 +
-+        # arrange_2
 +        account_manager = AccountManager(self.auth_source, self.data_source)
 +
-+        # act
          account = account_manager.login(correct_login, incorrect_password)
          exceptions = account_manager.get_exceptions()
          exc = exceptions[0] if exceptions else None
  
-         # Asserts
+-        # Asserts
 -        assert account is None, "Account не должен быть создан при уже существующей авторизации"
 +        assert (
 +            account is None
@@ -1373,7 +1355,6 @@
  
      def test_call_login_already_logged_local(self):
 -        #arrange
-+        # arrange
          correct_login = "user"
          incorrect_password = "somePassword"
 -        encodedIncorrect = "mocked_encoded"
@@ -1382,7 +1363,6 @@
 -        #record
 +        correct_session = 1
 +
-+        # record
          self.auth_source.login.side_effect = [
              OperationResponse(OperationResponse.SUCCEED, correct_session),
 -            OperationResponse(OperationResponse.ALREADY_LOGGED, correct_session)]
@@ -1391,20 +1371,15 @@
 +            OperationResponse(OperationResponse.ALREADY_LOGGED, correct_session),
 +        ]
 +
-+        # arrange_2
          account_manager = AccountManager(self.auth_source, self.data_source)
          account_manager.login(correct_login, incorrect_password)
  
 -        #act
-+        # act
          account = account_manager.login(correct_login, incorrect_password)
          exceptions = account_manager.get_exceptions()
 -        exc = exceptions[-1] if exceptions else None  # Последний exception после повторного вызова login
-+        exc = (
-+            exceptions[-1] if exceptions else None
-+        )  # Последний exception после повторного вызова login
- 
-         # Asserts аналогичны предыдущему тесту с поправкой на локальный кеш:
+-
+-        # Asserts аналогичны предыдущему тесту с поправкой на локальный кеш:
 -        assert account is None, "Account is not null after already logged state from local cache for login"
 -        assert len(
 -            exceptions) == 1, "AccountManager contains 0 or >1 errors after already logged state from local cache for login"
@@ -1415,6 +1390,8 @@
 -
 -
 -    #here
++        exc = exceptions[-1] if exceptions else None
++
 +        assert (
 +            account is None
 +        ), "Account is not null after already logged state from local cache for login"
@@ -1431,33 +1408,39 @@
 +            exc.response.code == OperationResponse.ALREADY_LOGGED
 +        ), "Response code is not ALREADY LOGGED after already logged state from local cache for login"
 +
-+    # here
      def test_logout_success(self):
-         # arrange
-         correct_login = "user"
-         correct_password = "somePassword"
+-        # arrange
+-        correct_login = "user"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
 -        correct_session = 1
 -
 -        # record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, correct_session)
 -        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+-
+-        # arrange_2
+-        account_manager = AccountManager(self.auth_source, self.data_source)
+-        account = account_manager.login(correct_login, correct_password)
+-
+-        # act
++        correct_login = "user"
++        correct_password = "somePassword"
 +        correct_session = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, correct_session
 +        )
 +        self.auth_source.logout.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, None
 +        )
- 
-         # arrange_2
-         account_manager = AccountManager(self.auth_source, self.data_source)
-@@ -145,21 +178,26 @@
++
++        account_manager = AccountManager(self.auth_source, self.data_source)
++        account = account_manager.login(correct_login, correct_password)
++
          logout_result = account_manager.logout(account)
  
-         # assert
+-        # assert
 -        assert logout_result is True, "False returned after succeed call of logout on correct state and credentials"
 -        assert len(
 -            account_manager.get_exceptions()) == 0, "Exceptions happens during succeed call of logout on correct state and credentials"
@@ -1470,31 +1453,39 @@
 +        ), "Exceptions happens during succeed call of logout on correct state and credentials"
  
      def test_logout_not_logged_remote(self):
-         # arrange
-         correct_login = "user"
-         correct_password = "somePassword"
+-        # arrange
+-        correct_login = "user"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
 -        correct_session = 1
 -
 -        # record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, correct_session)
 -        self.auth_source.logout.return_value = OperationResponse(OperationResponse.NOT_LOGGED, None)
+-
+-        # arrange_2
+-        account_manager = AccountManager(self.auth_source, self.data_source)
+-        account = account_manager.login(correct_login, correct_password)
+-
+-        # act
++        correct_login = "user"
++        correct_password = "somePassword"
 +        correct_session = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, correct_session
 +        )
 +        self.auth_source.logout.return_value = OperationResponse(
 +            OperationResponse.NOT_LOGGED, None
 +        )
- 
-         # arrange_2
-         account_manager = AccountManager(self.auth_source, self.data_source)
-@@ -170,24 +208,35 @@
++
++        account_manager = AccountManager(self.auth_source, self.data_source)
++        account = account_manager.login(correct_login, correct_password)
++
+         logout_result = account_manager.logout(account)
          exc = account_manager.get_exceptions()[0]
  
-         # assert
+-        # assert
 -        assert logout_result is False, "Logout result is true for not_logged code from remote server during logout"
 -        assert len(
 -            account_manager.get_exceptions()) == 1, "There are 0 or >1 exceptions for not_logged code from remote server during logout"
@@ -1519,31 +1510,42 @@
 +        ), "Response code is not NOT LOGGED not_logged code from remote server during logout"
  
      def test_logout_not_logged_local(self):
-         # arrange
-         correct_login = "user"
-         correct_password = "somePassword"
+-        # arrange
+-        correct_login = "user"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
 -        correct_session = 1
 -
 -        # record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, correct_session)
 -        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
+-
+-        # arrange_2
+-        account_manager = AccountManager(self.auth_source, self.data_source)
+-        account = account_manager.login(correct_login, correct_password)
+-        account_manager.logout(account)  # First logout call
+-
+-        # act
+-        logout_result = account_manager.logout(account)  # Second logout attempt
++        correct_login = "user"
++        correct_password = "somePassword"
 +        correct_session = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, correct_session
 +        )
 +        self.auth_source.logout.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, None
 +        )
- 
-         # arrange_2
-         account_manager = AccountManager(self.auth_source, self.data_source)
-@@ -199,31 +248,42 @@
++
++        account_manager = AccountManager(self.auth_source, self.data_source)
++        account = account_manager.login(correct_login, correct_password)
++        account_manager.logout(account)
++
++        logout_result = account_manager.logout(account)
          exc = account_manager.get_exceptions()[0]
  
-         # assert
+-        # assert
 -        assert logout_result is False, "Logout result is true for logout call with no account in cache"
 -        assert len(
 -            account_manager.get_exceptions()) == 1, "There are 0 or >1 exceptions for logout call with no account in cache"
@@ -1568,11 +1570,12 @@
 +        ), "Response code is not NOT LOGGED for logout call with no account in cache"
  
      def test_account_manager_init_null_argument_first(self):
-         # arrange
+-        # arrange
 -        manager = None
 -        data_source = "some_data_source"  # Предполагаем, что dataSource передается как параметр в Java-версии
- 
-         # act
+-
+-        # act
++
          with pytest.raises(OperationException) as excinfo:
              AccountManager(None, self.data_source)
  
@@ -1598,8 +1601,9 @@
 +        ), "Exception response body is not null after account manager init with first null argument"
  
      def test_account_manager_init_null_argument_second(self):
-         # arrange
-@@ -232,13 +292,18 @@
+-        # arrange
+-        # act
+         with pytest.raises(OperationException) as excinfo:
              AccountManager(self.auth_source, None)
  
          exc = excinfo.value
@@ -1624,8 +1628,9 @@
 +        ), "Exception response body is not null after account manager init with second null argument"
  
      def test_account_manager_init_null_argument_both(self):
-         # arrange
-@@ -247,13 +312,18 @@
+-        # arrange
+-        # act
+         with pytest.raises(OperationException) as excinfo:
              AccountManager(None, None)
  
          exc = excinfo.value
@@ -1636,6 +1641,8 @@
 -        assert exc.response.body is None, \
 -            "Exception response body is not null after account manager init with both null arguments"
 -
+-
+-    # Тесты для login с null аргументами
 +        assert (
 +            exc is not None
 +        ), "Exception is null after account manager init with both null arguments"
@@ -1648,20 +1655,19 @@
 +        assert (
 +            exc.response.body is None
 +        ), "Exception response body is not null after account manager init with both null arguments"
- 
-     # Тесты для login с null аргументами
++
      def test_login_null_argument_first(self):
-@@ -262,20 +332,27 @@
- 
-         # act
+-        # arrange
+-        account_manager = AccountManager(self.auth_source, self.data_source)
+-
+-        # act
++        account_manager = AccountManager(self.auth_source, self.data_source)
++
          account = account_manager.login(None, "password")
 -        exceptions = account_manager.get_exceptions()  # Предполагаем метод get_exceptions() вместо Java-коллекции
-+        exceptions = (
-+            account_manager.get_exceptions()
-+        )  # Предполагаем метод get_exceptions() вместо Java-коллекции
-         exc = exceptions[0] if exceptions else None
- 
-         # Assert
+-        exc = exceptions[0] if exceptions else None
+-
+-        # Assert
 -        assert account is None, "Account is not null after login call with first null argument"
 -        assert len(exceptions) == 1, \
 -            "There are 0 or >1 exceptions after login call with first null argument"
@@ -1672,6 +1678,9 @@
 -        assert exc.response.body is None, \
 -            "Exception response body is not null after login call with first null argument"
 -
++        exceptions = account_manager.get_exceptions()
++        exc = exceptions[0] if exceptions else None
++
 +        assert (
 +            account is None
 +        ), "Account is not null after login call with first null argument"
@@ -1689,11 +1698,17 @@
 +        ), "Exception response body is not null after login call with first null argument"
  
      def test_login_null_argument_second(self):
-         # arrange
-@@ -287,12 +364,21 @@
+-        # arrange
+-        account_manager = AccountManager(self.auth_source, self.data_source)
+-
+-        # act
++        account_manager = AccountManager(self.auth_source, self.data_source)
++
+         account = account_manager.login("user1", None)
+         exceptions = account_manager.get_exceptions()
          exc = exceptions[0] if exceptions else None
  
-         # assert
+-        # assert
 -        assert account is None, "Account is not null after login call with second null argument"
 -        assert len(exceptions) == 1, "There are 0 or >1 exceptions after login call with second null argument"
 -        assert exc.response is not None, "Exception response is null after login call with second null argument"
@@ -1717,11 +1732,17 @@
 +        ), "Exception response body is not null after login call with second null argument"
  
      def test_logout_null_account(self):
-         # arrange
-@@ -304,25 +390,36 @@
+-        # arrange
+-        account_manager = AccountManager(self.auth_source, self.data_source)
+-
+-        # act
++        account_manager = AccountManager(self.auth_source, self.data_source)
++
+         logout_result = account_manager.logout(None)
+         exceptions = account_manager.get_exceptions()
          exc = exceptions[0] if exceptions else None
  
-         # assert
+-        # assert
 -        assert not logout_result, "Logout result is true after logout call with null argument"
 -        assert len(exceptions) == 1, "There are 0 or >1 exceptions after logout call with null argument"
 -        assert exc.response is not None, "Exception response is null after logout call with null argument"
@@ -1745,10 +1766,12 @@
 +        ), "Exception response body is not null after logout call with null argument"
  
      def test_logout_incorrect_session(self):
-         # arrange
-         correct_login = "user"
-         correct_password = "somePassword"
+-        # arrange
+-        correct_login = "user"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
++        correct_login = "user"
++        correct_password = "somePassword"
          correct_session = 1
          incorrect_session = 9
 -        delta_correct_deposit = 100.0
@@ -1756,21 +1779,30 @@
 -        # record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, correct_session)
 -        self.auth_source.logout.return_value = OperationResponse(OperationResponse.INCORRECT_SESSION, None)
+-
+-        # arrange_2
+-        account_manager = AccountManager(self.auth_source, self.data_source)
+-        account = account_manager.login(correct_login, correct_password)
+-        account.active_session = incorrect_session  # assuming activeSession is named as active_session in Python
+-
+-        # act
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, correct_session
 +        )
 +        self.auth_source.logout.return_value = OperationResponse(
 +            OperationResponse.INCORRECT_SESSION, None
 +        )
- 
-         # arrange_2
-         account_manager = AccountManager(self.auth_source, self.data_source)
-@@ -335,8 +432,18 @@
++
++        account_manager = AccountManager(self.auth_source, self.data_source)
++        account = account_manager.login(correct_login, correct_password)
++        account.active_session = incorrect_session
++
+         logout_result = account_manager.logout(account)
+         exceptions = account_manager.get_exceptions()
          exc = exceptions[0] if exceptions else None
  
-         # assert
+-        # assert
 -        assert not logout_result, "logout result is true for logout call with server answer INCORRECT SESSION"
 -        assert len(exceptions) == 1, "There are 0 or >1 exceptions for logout call with server answer INCORRECT SESSION"
 -        assert exc.response is not None, "Exception response is null for logout call with server answer INCORRECT SESSION"
@@ -1793,12 +1825,11 @@
 +        ), "Exception response body is not null for logout call with server answer INCORRECT SESSION"
 --- before/tests/ru/hse/client/TestServerlessAccountModuleData.py
 +++ after/tests/ru/hse/client/TestServerlessAccountModuleData.py
-@@ -13,102 +13,134 @@
+@@ -13,260 +13,276 @@
          self.data_source = mock.create_autospec(IAccountDataSource)
  
      def test_deposit_no_source(self):
 -        #arrange
-+        # arrange
          correct_login = "user"
          correct_session = 1
          delta_correct = 100.0
@@ -1806,13 +1837,11 @@
          account.active_session = correct_session
  
 -        #act
-+        # act
          response = account.deposit(delta_correct)
  
 -        #assert
 -        assert response is not None, "Deposit function return is null for connection error"
 -        assert response.code == OperationResponse.CONNECTION_ERROR, "Error code incorrect during deposit"
-+        # assert
 +        assert (
 +            response is not None
 +        ), "Deposit function return is null for connection error"
@@ -1823,7 +1852,6 @@
  
      def test_deposit_success(self):
 -        #arrange
-+        # arrange
          correct_login = "user"
          correct_session = 1
          delta_correct = 100.0
@@ -1837,29 +1865,30 @@
 -        account.active_session = correct_session
 -
 -        #act
-+        # record
 +        self.data_source.deposit.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, delta_correct
 +        )
 +
-+        # arrange_2
 +        account = Account(correct_login)
-+        account.init_data_storage(
-+            self.data_source
-+        )  # Метод инициализации dataSource, возможно другой название
++        account.init_data_storage(self.data_source)
 +        account.active_session = correct_session
 +
-+        # act
          response = account.deposit(delta_correct)
  
 -        #assert
-+        # assert
          assert response is not None, "Response is null for correct deposit"
 -        assert response.code == OperationResponse.SUCCEED, "Response code is not succeed for correct deposit"
 -        assert response.body is not None, "Response data field is null for correct deposit"
 -        assert isinstance(response.body, float), "Response data field value has incorrect type for correct deposit"
 -        assert math.isclose(response.body, delta_correct,
 -                            rel_tol=1e-3), "Returned balance after correct deposit is not equal to value added by deposit"
+-
+-    # Для параметраризованных тестов:
+-    @pytest.mark.parametrize("exception_code", [
+-        OperationResponse.NOT_LOGGED,
+-        OperationResponse.CONNECTION_ERROR,
+-        OperationResponse.UNDEFINED_ERROR,
+-    ])
 +        assert (
 +            response.code == OperationResponse.SUCCEED
 +        ), "Response code is not succeed for correct deposit"
@@ -1872,13 +1901,7 @@
 +        assert math.isclose(
 +            response.body, delta_correct, rel_tol=1e-3
 +        ), "Returned balance after correct deposit is not equal to value added by deposit"
- 
-     # Для параметраризованных тестов:
--    @pytest.mark.parametrize("exception_code", [
--        OperationResponse.NOT_LOGGED,
--        OperationResponse.CONNECTION_ERROR,
--        OperationResponse.UNDEFINED_ERROR,
--    ])
++
 +    @pytest.mark.parametrize(
 +        "exception_code",
 +        [
@@ -1889,13 +1912,11 @@
 +    )
      def test_deposit_exceptions(self, exception_code):
 -        #arrange
-+        # arrange
          correct_login = "user"
          correct_session = 1
          delta_correct = 100.0
  
 -        #record
-+        # record
          self.data_source.deposit.return_value = OperationResponse(exception_code, None)
  
 -        #arrange_2
@@ -1904,16 +1925,13 @@
 -        account.active_session = correct_session
 -
 -        #act
-+        # arrange_2
 +        account = Account(correct_login)
 +        account.init_data_storage(self.data_source)
 +        account.active_session = correct_session
 +
-+        # act
          response = account.deposit(delta_correct)
  
 -        #assert
-+        # assert
          code_message = OperationResponse.code_to_error_message(exception_code)
 -        assert response is not None, f"Response is null on deposit with system code({code_message})"
 -        assert response.code == exception_code, f"Response return value is not expected system code for incorrect deposit ({code_message})"
@@ -1930,22 +1948,21 @@
  
      def test_withdraw_no_source(self):
 -        #arrange
-+        # arrange
          correct_login = "user"
          correct_session = 1
          delta_withdraw = 100.0
          account = Account(correct_login)
-         account.active_session = correct_session  # Здесь может быть ошибка, если session не инициализирована корректно
- 
+-        account.active_session = correct_session  # Здесь может быть ошибка, если session не инициализирована корректно
+-
 -        #act
-+        # act
++        account.active_session = correct_session
++
          response = account.withdraw(delta_withdraw)
  
 -        #assert
 -        assert response is not None, "Response is not null for withdraw on not connected account"
 -        assert response.code == OperationResponse.CONNECTION_ERROR, "Response code is not connection error for not connected account and withdraw call"
 -        assert response.body is None, "Response code is not null for withdraw on not connected account"
-+        # assert
 +        assert (
 +            response is not None
 +        ), "Response is not null for withdraw on not connected account"
@@ -1958,7 +1975,6 @@
  
      def test_withdraw_no_money(self):
 -        #arrange
-+        # arrange
          correct_login = "user"
          correct_session = 1
          init_balance = 50.0
@@ -1968,18 +1984,22 @@
 -        self.data_source.withdraw.return_value = OperationResponse(OperationResponse.NO_MONEY, init_balance)
 -
 -        #arrange_2
-+        # record
+-        account = Account(correct_login)
+-        account.init_data_storage(self.data_source)
+-        account.active_session = correct_session
+-
+-        # Act
 +        self.data_source.withdraw.return_value = OperationResponse(
 +            OperationResponse.NO_MONEY, init_balance
 +        )
 +
-+        # arrange_2
-         account = Account(correct_login)
-         account.init_data_storage(self.data_source)
-         account.active_session = correct_session
-@@ -118,155 +150,189 @@
++        account = Account(correct_login)
++        account.init_data_storage(self.data_source)
++        account.active_session = correct_session
++
+         response = account.withdraw(delta_too_much_withdraw)
  
-         # Assert
+-        # Assert
          assert response is not None, "Response is null for too-much call on withdraw"
 -        assert response.code == OperationResponse.NO_MONEY, "Response code is not NO_MONEY for too-much withdraw call"
 -        assert math.isclose(response.body, init_balance,
@@ -1996,7 +2016,6 @@
 -        correct_login = "user"
 -        correct_session = 1
 -        init_balance = 100.0
-+        # arrange
 +        correct_login = "user"
 +        correct_session = 1
          delta_correct_deposit = 100.0
@@ -2005,7 +2024,6 @@
 -        #record
 -        deposit_response = OperationResponse(OperationResponse.SUCCEED, delta_correct_deposit)
 -        withdraw_response = OperationResponse(OperationResponse.SUCCEED, delta_correct_deposit - delta_correct_withdraw)
-+        # record
 +        deposit_response = OperationResponse(
 +            OperationResponse.SUCCEED, delta_correct_deposit
 +        )
@@ -2016,18 +2034,15 @@
          self.data_source.withdraw.return_value = withdraw_response
  
 -        #arrange_2
-+        # arrange_2
          account = Account(correct_login)
          account.init_data_storage(self.data_source)
          account.active_session = correct_session
          account.deposit(delta_correct_deposit)
  
 -        #act
-+        # act
          response = account.withdraw(delta_correct_withdraw)
  
 -        #assert
-+        # assert
          assert response is not None, "Response is null for correct withdraw"
 -        assert response.code == OperationResponse.SUCCEED, "Response code is not Succeed for correct withdraw"
 -        assert response.body is not None, "Response data is null when it needs to be not-null for correct withdraw"
@@ -2063,23 +2078,18 @@
 +    )
      def test_withdraw_exceptions(self, exception_code):
 -        #arrange
-+        # arrange
 +        correct_login = "user"
 +        correct_session = 1
 +        delta_correct_withdraw = 100.0
 +
-+        # record
 +        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
 +
-+        # arrange_2
 +        account = Account(correct_login)
 +        account.init_data_storage(self.data_source)
 +        account.active_session = correct_session
 +
-+        # act
 +        response = account.withdraw(delta_correct_withdraw)
 +
-+        # assert
 +        assert (
 +            response is not None
 +        ), f"Response is null for withdraw with server code ({OperationResponse.code_to_error_message(exception_code)})"
@@ -2091,16 +2101,13 @@
 +        ), f"Withdraw result body not null for server code {OperationResponse.code_to_error_message(exception_code)}"
 +
 +    def test_get_balance_no_source(self):
-+        # arrange
 +        correct_login = "user"
 +        correct_session = 1
 +        account = Account(correct_login)
 +        account.active_session = correct_session
 +
-+        # act
 +        response = account.get_balance()
 +
-+        # assert
 +        assert (
 +            response is not None
 +        ), "Response is null for getBalance on not connected account"
@@ -2112,7 +2119,6 @@
 +        ), "Response data body should be None when no dataSource initialized"
 +
 +    def test_get_balance_success(self):
-+        # arrange
          correct_login = "user"
          correct_session = 1
          init_balance = 50.0
@@ -2149,17 +2155,14 @@
 -
 -        #act
 +
-+        # record
 +        self.data_source.get_balance.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, init_balance
 +        )
 +
-+        # arrange_2
 +        account = Account(correct_login)
 +        account.init_data_storage(self.data_source)
 +        account.active_session = correct_session
 +
-+        # act
          response = account.get_balance()
  
 -        #assert
@@ -2196,6 +2199,13 @@
 -        assert isinstance(response.body, float), "Response data have incorrect type for correct getBalance"
 -        assert math.isclose(response.body, init_balance,
 -                            rel_tol=1e-3), "Response data is not equal to balance according to correct getBalance"
+-
+-    # Параметризованный тест для проверки исключений
+-    @pytest.mark.parametrize("exception_code", [
+-        OperationResponse.NOT_LOGGED,
+-        OperationResponse.CONNECTION_ERROR,
+-        OperationResponse.UNDEFINED_ERROR
+-    ])
 +        assert (
 +            response.code == OperationResponse.SUCCEED
 +        ), "Response code is not succeed for correct getBalance"
@@ -2208,13 +2218,7 @@
 +        assert math.isclose(
 +            response.body, init_balance, rel_tol=1e-3
 +        ), "Response data is not equal to balance according to correct getBalance"
- 
-     # Параметризованный тест для проверки исключений
--    @pytest.mark.parametrize("exception_code", [
--        OperationResponse.NOT_LOGGED,
--        OperationResponse.CONNECTION_ERROR,
--        OperationResponse.UNDEFINED_ERROR
--    ])
++
 +    @pytest.mark.parametrize(
 +        "exception_code",
 +        [
@@ -2230,11 +2234,9 @@
 -        init_balance = 50.0
 -
 -        #record
-+        # arrange
 +        correct_login = "user"
 +        correct_session = 1
 +
-+        # record
          error_response = OperationResponse(exception_code, None)
          self.data_source.get_balance.return_value = error_response
  
@@ -2244,19 +2246,16 @@
 -        account.active_session = correct_session
 -
 -        #act
-+        # arrange_2
 +        account = Account(correct_login)
 +        account.init_data_storage(self.data_source)
 +        account.active_session = correct_session
 +
-+        # act
          response = account.get_balance()
  
 -        #assert
 -        assert response is not None, f"Response is null for getBalance with server code {OperationResponse.code_to_error_message(exception_code)}"
 -        assert response.code == exception_code, f"Response code is not equal to server code for getBalance with server code ({OperationResponse.code_to_error_message(exception_code)})"
 -        assert response.body is None, f"Response data is not null for getBalance with server code ({OperationResponse.code_to_error_message(exception_code)})"
-+        # assert
 +        assert (
 +            response is not None
 +        ), f"Response is null for getBalance with server code {OperationResponse.code_to_error_message(exception_code)}"
@@ -2276,13 +2275,10 @@
 -
 -        #assert
 -        assert correct_login == account.get_login(), "account login is not equal to passed throw constructor"
-+        # arrange
 +        correct_login = "user"
 +
-+        # act
 +        account = Account(correct_login)
 +
-+        # assert
 +        assert (
 +            correct_login == account.get_login()
 +        ), "account login is not equal to passed throw constructor"
@@ -2293,7 +2289,7 @@
  import pytest
  from unittest import mock
  
-@@ -10,142 +9,172 @@
+@@ -10,229 +9,235 @@
  from ru.hse.IAuthorizationSource import IAuthorizationSource
  from ru.hse.IAccountDataSource import IAccountDataSource
  
@@ -2318,24 +2314,19 @@
 -        client = Client(self.auth_source, self.data_source)
 -
 -        #act
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
 +        session_id = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
 +
-+        # arrange_2
 +        client = Client(self.auth_source, self.data_source)
 +
-+        # act
          account = client.login(correct_login, correct_password)
  
 -        #assert
-+        # assert
          assert account is not None, "Account is null after succeed login"
 -        assert account.active_session == session_id, "Active session incorrect after correct login"
 -
@@ -2370,30 +2361,23 @@
 -        client = Client(self.auth_source, self.data_source)
 -
 -        #act
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
 +        session_id = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            exception_code, session_id
 +        )
 +
-+        # arrange_2
 +        client = Client(self.auth_source, self.data_source)
 +
-+        # act
          with pytest.raises(OperationException) as excinfo:
 -            client.login(correct_login, correct_password)#, f"Exception not thrown after some server code({OperationResponse.code_to_error_message(exception_code)})"
 -
 -        #assert
 -        assert excinfo.value.response.code == exception_code, "Exception code is not relevant to server answer"
-+            client.login(
-+                correct_login, correct_password
-+            )  # , f"Exception not thrown after some server code({OperationResponse.code_to_error_message(exception_code)})"
++            client.login(correct_login, correct_password)
 +
-+        # assert
 +        assert (
 +            excinfo.value.response.code == exception_code
 +        ), "Exception code is not relevant to server answer"
@@ -2412,12 +2396,10 @@
 -
 -
 -        #arrange_2
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
 +        session_id = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -2428,7 +2410,6 @@
 +            OperationResponse.SUCCEED, session_id
 +        )
 +
-+        # arrange_2
          client = Client(self.auth_source, self.data_source)
          a = client.login(correct_login, correct_password)
          client.logout(a)
@@ -2438,10 +2419,8 @@
 -
 -        #assert
 -        assert a is not None, "Login - logout - login sequence needs to be succeed but it is not"
-+        # act
 +        a = client.login(correct_login, correct_password)
 +
-+        # assert
 +        assert (
 +            a is not None
 +        ), "Login - logout - login sequence needs to be succeed but it is not"
@@ -2454,12 +2433,10 @@
 -        session_id = 1
 -
 -        #record
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
 +        session_id = 1
 +
-+        # record
          self.auth_source.login.side_effect = [
              OperationResponse(OperationResponse.SUCCEED, session_id),
 -            OperationResponse(OperationResponse.ALREADY_LOGGED, None)
@@ -2467,12 +2444,10 @@
          ]
  
 -        #arrange_2
-+        # arrange_2
          client = Client(self.auth_source, self.data_source)
          client.login(correct_login, correct_password)
  
 -        #act
-+        # act
          with pytest.raises(OperationException) as excinfo:
 -            client.login(correct_login, correct_password), "Exception not thrown for login after some server code(" + OperationResponse.code_to_error_message(OperationResponse.ALREADY_LOGGED) + ")"
 -
@@ -2483,14 +2458,14 @@
 +                OperationResponse.ALREADY_LOGGED
 +            ) + ")"
 +
-+        # assert
          exc = excinfo.value
 -        assert exc.response.code == OperationResponse.ALREADY_LOGGED, "Logout failed after succeed local login"
+-
+-    # clientLogoutNotLoggedRemote
 +        assert (
 +            exc.response.code == OperationResponse.ALREADY_LOGGED
 +        ), "Logout failed after succeed local login"
- 
-     # clientLogoutNotLoggedRemote
++
      def test_client_logout_not_logged_remote(self):
 -        #arrange
 -        correct_login = "someLogin"
@@ -2507,12 +2482,10 @@
 -        a = client.login(correct_login, correct_password)
 -
 -        #act
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
 +        session_id = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -2520,11 +2493,9 @@
 +            OperationResponse.NOT_LOGGED, None
 +        )
 +
-+        # arrange_2
 +        client = Client(self.auth_source, self.data_source)
 +        a = client.login(correct_login, correct_password)
 +
-+        # act
          with pytest.raises(OperationException) as excinfo:
              client.logout(a)
  
@@ -2534,7 +2505,6 @@
 -        assert exc is not None, "server returned not logged logout is not resulted by non-empty exeption"
 -        assert exc.response is not None, "server returned not logged logout causes null response"
 -        assert exc.response.code == OperationResponse.NOT_LOGGED, "server returned not logged logout causes non NOT LOGGER return code"
-+        # assert
 +        assert (
 +            exc is not None
 +        ), "server returned not logged logout is not resulted by non-empty exeption"
@@ -2546,21 +2516,27 @@
 +        ), "server returned not logged logout causes non NOT LOGGER return code"
  
      def test_client_logout_not_logged_local(self):
-         # arrange
-         correct_login = "someLogin"
-         correct_password = "somePassword"
+-        # arrange
+-        correct_login = "someLogin"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
-         session_id = 1
-         client = Client(self.auth_source, self.data_source)
-         a = Account(correct_login)  # white box :(
+-        session_id = 1
+-        client = Client(self.auth_source, self.data_source)
+-        a = Account(correct_login)  # white box :(
 -        a.activeSession = session_id
++        correct_login = "someLogin"
++        correct_password = "somePassword"
++        session_id = 1
++        client = Client(self.auth_source, self.data_source)
++        a = Account(correct_login)
 +        a.active_session = session_id
          a.init_data_storage(self.data_source)
  
-         # act
-@@ -154,22 +183,29 @@
+-        # act
+         with pytest.raises(OperationException) as exc_info:
+             client.logout(a)
  
-         # assert
+-        # assert
          exc = exc_info.value
 -        assert exc is not None, "not logged logout is not resulted by non-empty exeption"
 +        assert (
@@ -2573,9 +2549,9 @@
 +        ), "not logged logout causes non NOT LOGGER return code"
  
      def test_client_logout_logged_success(self):
-         # arrange
-         correct_login = "someLogin"
-         correct_password = "somePassword"
+-        # arrange
+-        correct_login = "someLogin"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
 -        session_id = 1
 -
@@ -2584,9 +2560,14 @@
 -        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
 -
 -        #arrange_2
+-        client = Client(self.auth_source, self.data_source)
+-        a = client.login(correct_login, correct_password)
+-
+-        # act
++        correct_login = "someLogin"
++        correct_password = "somePassword"
 +        session_id = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -2594,12 +2575,12 @@
 +            OperationResponse.SUCCEED, None
 +        )
 +
-+        # arrange_2
-         client = Client(self.auth_source, self.data_source)
-         a = client.login(correct_login, correct_password)
++        client = Client(self.auth_source, self.data_source)
++        a = client.login(correct_login, correct_password)
++
+         result = client.logout(a)
  
-@@ -179,60 +215,75 @@
-         # assert
+-        # assert
          assert result is True, "Logout not succeed but it tends to be so"
  
 -    @pytest.mark.parametrize("exception_code", [
@@ -2614,35 +2595,39 @@
 +        ],
 +    )
      def test_client_logout_exceptions(self, exception_code):
-         # arrange
-         correct_login = "someLogin"
-         correct_password = "somePassword"
+-        # arrange
+-        correct_login = "someLogin"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
 -        session_id = 1
 -
 -        # record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
++        correct_login = "someLogin"
++        correct_password = "somePassword"
 +        session_id = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
          self.auth_source.logout.return_value = OperationResponse(exception_code, None)
  
 -        #arrange_2
-+        # arrange_2
-         client = Client(self.auth_source, self.data_source)
-         a = client.login(correct_login, correct_password)
- 
-         # act
+-        client = Client(self.auth_source, self.data_source)
+-        a = client.login(correct_login, correct_password)
+-
+-        # act
++        client = Client(self.auth_source, self.data_source)
++        a = client.login(correct_login, correct_password)
++
          with pytest.raises(OperationException) as exc_info:
 -            client.logout(a), f"Exception not thrown for logout after some server code({OperationResponse.code_to_error_message(exception_code)})"
+-
+-        # assert
 +            client.logout(
 +                a
 +            ), f"Exception not thrown for logout after some server code({OperationResponse.code_to_error_message(exception_code)})"
- 
-         # assert
++
          exc = exc_info.value
 -        assert exc.response is not None, "Exception responce object is null after incorrect login"
 -        assert exc.response.code == exception_code, "Exception code is not relevant to server answer"
@@ -2662,12 +2647,10 @@
 -
 -        #record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
 +        session_id = 1
 +
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -2678,13 +2661,11 @@
          ]
  
 -        #arrange_2
-+        # arrange_2
          client = Client(self.auth_source, self.data_source)
          account = client.login(correct_login, correct_password)
          client.logout(account)
  
 -        #act
-+        # act
          with pytest.raises(OperationException) as exc_info:
              client.logout(account)
  
@@ -2692,12 +2673,12 @@
  
 -        #assert
 -        assert exc is not None, "second attempt logout is not resulted by non-empty exeption"
-+        # assert
 +        assert (
 +            exc is not None
 +        ), "second attempt logout is not resulted by non-empty exeption"
          assert exc.response is not None, "second attempt logout causes null response"
--        assert exc.response.code == OperationResponse.NOT_LOGGED, "second attempt logout causes non NOT LOGGER return code"+        assert (
+-        assert exc.response.code == OperationResponse.NOT_LOGGED, "second attempt logout causes non NOT LOGGER return code"
++        assert (
 +            exc.response.code == OperationResponse.NOT_LOGGED
 +        ), "second attempt logout causes non NOT LOGGER return code"
 --- before/tests/ru/hse/client/TestServerlessClientIntegrationData.py
@@ -2707,7 +2688,7 @@
  import pytest
  from unittest import mock
  
-@@ -16,182 +15,241 @@
+@@ -16,184 +15,206 @@
          self.auth_source = mock.create_autospec(IAuthorizationSource)
  
      def test_client_get_balance_correct_success(self):
@@ -2715,12 +2696,9 @@
 -        correct_login = "someLogin"
 -        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
-+        # arrange
-+        correct_login = "someLogin"
-+        correct_password = "somePassword"
-         session_id = 1
-         start_balance = 0.0
- 
+-        session_id = 1
+-        start_balance = 0.0
+-
 -        #record (имитируем поведение)
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
 -        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
@@ -2733,7 +2711,11 @@
 -        ret_balance = Client.get_balance(a)  # сохраняем оригинальное имя метода getBalance в camelCase как есть
 -
 -        #assert (сохраняем оригинальный текст)
-+        # record (имитируем поведение)
++        correct_login = "someLogin"
++        correct_password = "somePassword"
++        session_id = 1
++        start_balance = 0.0
++
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -2741,16 +2723,11 @@
 +            OperationResponse.SUCCEED, start_balance
 +        )
 +
-+        # arrange_2
 +        client = Client(self.auth_source, self.data_source)
 +        a = client.login(correct_login, correct_password)
 +
-+        # act
-+        ret_balance = Client.get_balance(
-+            a
-+        )  # сохраняем оригинальное имя метода getBalance в camelCase как есть
++        ret_balance = Client.get_balance(a)
 +
-+        # assert (сохраняем оригинальный текст)
          assert start_balance == ret_balance, "Start balance not equal to expected one"
  
      def test_client_get_balance_local_not_logged_exceptions(self):
@@ -2758,19 +2735,20 @@
 -        correct_login = "someLogin"
 -        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
-+        # arrange
-+        correct_login = "someLogin"
-+        correct_password = "somePassword"
-         session_id = 1
-         start_balance = 0.0
- 
+-        session_id = 1
+-        start_balance = 0.0
+-
 -        #record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
 -        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
 -        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.NOT_LOGGED, start_balance)
 -
 -        #arrange_2
-+        # record
++        correct_login = "someLogin"
++        correct_password = "somePassword"
++        session_id = 1
++        start_balance = 0.0
++
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -2781,13 +2759,11 @@
 +            OperationResponse.NOT_LOGGED, start_balance
 +        )
 +
-+        # arrange_2
          client = Client(self.auth_source, self.data_source)
          a = client.login(correct_login, correct_password)
          client.logout(a)
  
 -        #act & assert (сохраняем оригинальный текст с Java-шаблонами)
-+        # act & assert (сохраняем оригинальный текст с Java-шаблонами)
          with pytest.raises(OperationException) as excinfo:
              Client.get_balance(
 -                a), "Exception not thrown for getBalance after some server code(" + OperationResponse.code_to_error_message(
@@ -2807,7 +2783,6 @@
 -        OperationResponse.CONNECTION_ERROR,
 -        OperationResponse.UNDEFINED_ERROR
 -    ])
-+        # assert (сохраняем оригинальный текст)
 +        assert (
 +            exc.response is not None
 +        ), "Exception responce is null during incorrect getBalance"
@@ -2828,12 +2803,9 @@
 -        correct_login = "someLogin"
 -        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
-+        # arrange
-+        correct_login = "someLogin"
-+        correct_password = "somePassword"
-         session_id = 1
-         start_balance = 0.0
- 
+-        session_id = 1
+-        start_balance = 0.0
+-
 -        #record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
 -        self.data_source.get_balance.return_value = OperationResponse(exception_code, start_balance)
@@ -2843,7 +2815,11 @@
 -        a = client.login(correct_login, correct_password)
 -
 -        #act & assert (сохраняем оригинальный текст с Java-шаблонами и параметризацию)
-+        # record
++        correct_login = "someLogin"
++        correct_password = "somePassword"
++        session_id = 1
++        start_balance = 0.0
++
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -2851,11 +2827,9 @@
 +            exception_code, start_balance
 +        )
 +
-+        # arrange_2
 +        client = Client(self.auth_source, self.data_source)
 +        a = client.login(correct_login, correct_password)
 +
-+        # act & assert (сохраняем оригинальный текст с Java-шаблонами и параметризацию)
          with pytest.raises(OperationException) as excinfo:
              Client.get_balance(
 -                a), "Exception not thrown for getBalance after some server code(" + OperationResponse.code_to_error_message(
@@ -2867,13 +2841,11 @@
          exc = excinfo.value
  
 -        #assert (сохраняем оригинальный текст)
-+        # assert (сохраняем оригинальный текст)
-         error_message = OperationResponse.code_to_error_message(
+-        error_message = OperationResponse.code_to_error_message(
 -            exception_code)  # сохраняем оригинальное имя метода codeToErrorMessage как есть
 -        assert exc.response is not None, f"Exception responce is null during exceptio({error_message}) on getBalance"
 -        assert exc.response.code == exception_code, f"Exception code is not relevant to server answer during exceptio({error_message}) on getBalance"
-+            exception_code
-+        )  # сохраняем оригинальное имя метода codeToErrorMessage как есть
++        error_message = OperationResponse.code_to_error_message(exception_code)
 +        assert (
 +            exc.response is not None
 +        ), f"Exception responce is null during exceptio({error_message}) on getBalance"
@@ -2886,7 +2858,6 @@
 -        correct_login = "someLogin"
 -        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
          session_id = 1
@@ -2901,7 +2872,6 @@
 -        a = client.login(correct_login, correct_password)
 -
 -        #act
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -2909,16 +2879,13 @@
 +            OperationResponse.SUCCEED, delta_correct_deposit
 +        )
 +
-+        # arrange_2
 +        client = Client(self.auth_source, self.data_source)
 +        a = client.login(correct_login, correct_password)
 +
-+        # act
          ret_balance = client.deposit(a, delta_correct_deposit)
  
 -        #assert
 -        assert ret_balance == delta_correct_deposit, "returned balance after correct deposit not equal to expected one"
-+        # assert
 +        assert (
 +            ret_balance == delta_correct_deposit
 +        ), "returned balance after correct deposit not equal to expected one"
@@ -2928,7 +2895,6 @@
 -        correct_login = "someLogin"
 -        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
          session_id = 1
@@ -2940,7 +2906,11 @@
 -        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, delta_correct_deposit)
 -
 -        #arrange_2
-+        # record
+-        client = Client(self.auth_source, self.data_source)
+-        a = client.login(correct_login, correct_password)
+-        client.deposit(a, delta_correct_deposit)  # act part of deposit
+-
+-        #act for get balance
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -2951,18 +2921,14 @@
 +            OperationResponse.SUCCEED, delta_correct_deposit
 +        )
 +
-+        # arrange_2
-         client = Client(self.auth_source, self.data_source)
-         a = client.login(correct_login, correct_password)
-         client.deposit(a, delta_correct_deposit)  # act part of deposit
- 
--        #act for get balance
-+        # act for get balance
++        client = Client(self.auth_source, self.data_source)
++        a = client.login(correct_login, correct_password)
++        client.deposit(a, delta_correct_deposit)
++
          ret_balance = client.get_balance(a)
  
 -        #assert
 -        assert ret_balance == delta_correct_deposit, "getBalance after correct deposit not equal to expected one"
-+        # assert
 +        assert (
 +            ret_balance == delta_correct_deposit
 +        ), "getBalance after correct deposit not equal to expected one"
@@ -2972,51 +2938,11 @@
 -        correct_login = "someLogin"
 -        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
-+        # arrange
+-        session_id = 1
+-        start_balance = 0.0
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
 +        session_id = 1
-+        delta_correct_deposit = 100.0
-+
-+        # record
-+        self.auth_source.login.return_value = OperationResponse(
-+            OperationResponse.SUCCEED, session_id
-+        )
-+        self.auth_source.logout.return_value = OperationResponse(
-+            OperationResponse.SUCCEED, None
-+        )
-+        self.data_source.deposit.return_value = OperationResponse(
-+            OperationResponse.NOT_LOGGED, None
-+        )
-+
-+        # arrange_2
-+        client = Client(self.auth_source, self.data_source)
-+        a = client.login(correct_login, correct_password)
-+        client.logout(a)  # perform logout
-+
-+        # act
-+        with pytest.raises(OperationException) as excinfo:
-+            client.deposit(
-+                a, delta_correct_deposit
-+            ), "Exception not thrown for deposit after some server code(" + OperationResponse.code_to_error_message(
-+                OperationResponse.NOT_LOGGED
-+            ) + ")"
-+        exc = excinfo.value
-+
-+        # assert
-+        assert (
-+            exc.response is not None
-+        ), "Exception responce is null for exception on incorrect deposit"
-+        assert (
-+            exc.response.code == OperationResponse.NOT_LOGGED
-+        ), "Exception code is not relevant to server answer for exception on incorrect deposit"
-+
-+    def test_client_deposit_not_logged_exception_get_balance(self):
-+        # arrange
-+        correct_login = "someLogin"
-+        correct_password = "somePassword"
-         session_id = 1
-         start_balance = 0.0
          delta_correct_deposit = 100.0
  
 -        #record
@@ -3034,29 +2960,58 @@
 -            client.deposit(a,
 -                           delta_correct_deposit), "Exception not thrown for deposit after some server code(" + OperationResponse.code_to_error_message(
 -                OperationResponse.NOT_LOGGED) + ")"
--        exc = excinfo.value
--
++        self.auth_source.login.return_value = OperationResponse(
++            OperationResponse.SUCCEED, session_id
++        )
++        self.auth_source.logout.return_value = OperationResponse(
++            OperationResponse.SUCCEED, None
++        )
++        self.data_source.deposit.return_value = OperationResponse(
++            OperationResponse.NOT_LOGGED, None
++        )
++
++        client = Client(self.auth_source, self.data_source)
++        a = client.login(correct_login, correct_password)
++        client.logout(a)
++
++        with pytest.raises(OperationException) as excinfo:
++            client.deposit(
++                a, delta_correct_deposit
++            ), "Exception not thrown for deposit after some server code(" + OperationResponse.code_to_error_message(
++                OperationResponse.NOT_LOGGED
++            ) + ")"
+         exc = excinfo.value
+ 
 -        #assert
 -        assert exc.response is not None, "Exception responce is null for exception on incorrect deposit"
 -        assert exc.response.code == OperationResponse.NOT_LOGGED, (
 -            "Exception code is not relevant to server answer for exception on incorrect deposit")
--
--    def test_client_deposit_not_logged_exception_get_balance(self):
++        assert (
++            exc.response is not None
++        ), "Exception responce is null for exception on incorrect deposit"
++        assert (
++            exc.response.code == OperationResponse.NOT_LOGGED
++        ), "Exception code is not relevant to server answer for exception on incorrect deposit"
+ 
+     def test_client_deposit_not_logged_exception_get_balance(self):
 -        # arrange
 -        correct_login = "someLogin"
 -        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
--        session_id = 1
--        start_balance = 0.0
--        delta_correct_deposit = 100.0
--
++        correct_login = "someLogin"
++        correct_password = "somePassword"
+         session_id = 1
+         start_balance = 0.0
+         delta_correct_deposit = 100.0
+ 
 -        # record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
 -        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, None)
 -        self.data_source.deposit.return_value = OperationResponse(OperationResponse.NOT_LOGGED, None)
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
 -        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
-+        # record
+-
+-        # arrange_2
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -3072,13 +3027,18 @@
 +        self.data_source.get_balance.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, start_balance
 +        )
- 
-         # arrange_2
++
          client = Client(self.auth_source, self.data_source)
-@@ -209,23 +267,29 @@
+         a = client.login(correct_login, correct_password)
+         client.logout(a)
+@@ -205,66 +226,71 @@
+ 
+         a = client.login(correct_login, correct_password)
+ 
+-        # act
          balance_after = Client.get_balance(a)
  
-         # assert
+-        # assert
 -        assert start_balance == balance_after, "After not logged deposit balance was changed"
 -
 -    @pytest.mark.parametrize("exception_code", [
@@ -3099,33 +3059,40 @@
 +        ],
 +    )
      def test_client_deposit_exceptions(self, exception_code):
-         # arrange
-         correct_login = "someLogin"
-         correct_password = "somePassword"
+-        # arrange
+-        correct_login = "someLogin"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
++        correct_login = "someLogin"
++        correct_password = "somePassword"
          session_id = 1
          delta_correct_deposit = 100.0
  
-         # record
+-        # record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
          self.data_source.deposit.return_value = OperationResponse(exception_code, None)
  
-         # arrange_2
-@@ -234,23 +298,28 @@
- 
-         # act
-         with pytest.raises(OperationException) as excinfo:
+-        # arrange_2
+-        client = Client(self.auth_source, self.data_source)
+-        a = client.login(correct_login, correct_password)
+-
+-        # act
+-        with pytest.raises(OperationException) as excinfo:
 -            Client.deposit(a, delta_correct_deposit), \
 -                f"Exception not thrown for deposit after some server code({OperationResponse.code_to_error_message(exception_code)})"
++        client = Client(self.auth_source, self.data_source)
++        a = client.login(correct_login, correct_password)
++
++        with pytest.raises(OperationException) as excinfo:
 +            Client.deposit(
 +                a, delta_correct_deposit
 +            ), f"Exception not thrown for deposit after some server code({OperationResponse.code_to_error_message(exception_code)})"
  
          exc = excinfo.value
-         # assert
+-        # assert
 -        assert exception_code == exc.response.code, "Exception code is not relevant to server answer"
 -
 -    @pytest.mark.parametrize("exception_code", [
@@ -3146,15 +3113,17 @@
 +        ],
 +    )
      def test_client_deposit_exceptions_get_balance(self, exception_code):
-         # arrange
-         correct_login = "someLogin"
-         correct_password = "somePassword"
+-        # arrange
+-        correct_login = "someLogin"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
++        correct_login = "someLogin"
++        correct_password = "somePassword"
          session_id = 1
          start_balance = 0.0
          delta_correct_deposit = 100.0
-@@ -258,11 +327,15 @@
-         # record
+ 
+-        # record
          self.auth_source.login.side_effect = [
              OperationResponse(OperationResponse.SUCCEED, session_id),
 -            OperationResponse(OperationResponse.SUCCEED, session_id)
@@ -3163,46 +3132,61 @@
          self.data_source.deposit.return_value = OperationResponse(exception_code, None)
 -        self.auth_source.logout.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
 -        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+-
+-        # arrange_2
 +        self.auth_source.logout.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
 +        self.data_source.get_balance.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, start_balance
 +        )
- 
-         # arrange_2
++
          client = Client(self.auth_source, self.data_source)
-@@ -278,7 +351,9 @@
+         a = client.login(correct_login, correct_password)
+         client.logout(a)
+@@ -274,142 +300,157 @@
+             pass
+         a = client.login(correct_login, correct_password)
+ 
+-        # act
          balance_after_deposit = Client.get_balance(a)
  
-         # assert
+-        # assert
 -        assert start_balance == balance_after_deposit, "After unsucceed not logged deposit balance was changed"
 +        assert (
 +            start_balance == balance_after_deposit
 +        ), "After unsucceed not logged deposit balance was changed"
  
      def test_withdraw_no_money(self):
-         # arrange
-@@ -289,9 +364,12 @@
+-        # arrange
+         correct_login = "someLogin"
+         correct_password = "somePassword"
+         session_id = 1
+         more_balance_withdraw = 100.0
          initial_balance = 50.0
  
-         # record
+-        # record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
 -        self.data_source.withdraw.return_value = OperationResponse(OperationResponse.NO_MONEY,
 -                                                                     initial_balance)  # Предполагаем метод "withdrawal" вместо "withdraw"
+-
+-        # arrange_2
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
 +        self.data_source.withdraw.return_value = OperationResponse(
 +            OperationResponse.NO_MONEY, initial_balance
-+        )  # Предполагаем метод "withdrawal" вместо "withdraw"
- 
-         # arrange_2
++        )
++
          client = Client(self.auth_source, self.data_source)
-@@ -303,9 +381,15 @@
+         account = client.login(correct_login, correct_password)
+ 
+-        # act
+         with pytest.raises(OperationException) as excinfo:
+             Client.withdraw(account, more_balance_withdraw)
          exception = excinfo.value
  
-         # assert
+-        # assert
 -        assert exception.response is not None, "Response is null for no-money call of withdraw"
 -        assert exception.response.code == OperationResponse.NO_MONEY, "Return code is not NO MONEY for no-money call of withdraw"
 -        assert exception.response.body == initial_balance, "Response body does not contain initial balance for no-money call of withdraw"
@@ -3217,15 +3201,20 @@
 +        ), "Response body does not contain initial balance for no-money call of withdraw"
  
      def test_withdraw_successful(self):
-         # arrange
-@@ -316,10 +400,15 @@
+-        # arrange
+         correct_login = "someLogin"
+         correct_password = "somePassword"
+         session_id = 1
+         deposit_amount = 500.0
          withdraw_amount = 200.0
  
-         # record
+-        # record
 -        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
 -        self.data_source.deposit.return_value = OperationResponse(OperationResponse.SUCCEED, deposit_amount)
 -        self.data_source.withdraw.return_value = OperationResponse(OperationResponse.SUCCEED,
 -                                                                   deposit_amount - withdraw_amount)
+-
+-        # arrange_2
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -3235,13 +3224,15 @@
 +        self.data_source.withdraw.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, deposit_amount - withdraw_amount
 +        )
- 
-         # arrange_2
++
          client = Client(self.auth_source, self.data_source)
-@@ -330,86 +419,110 @@
+         account = client.login(correct_login, correct_password)
+         Client.deposit(account, deposit_amount)
+ 
+-        # act
          actual_balance = Client.withdraw(account, withdraw_amount)
  
-         # assert
+-        # assert
 -        assert actual_balance == deposit_amount - withdraw_amount, "Incorrect balance after successful withdraw"
 +        assert (
 +            actual_balance == deposit_amount - withdraw_amount
@@ -3255,7 +3246,6 @@
 -            correct_password)  # Замените на актуальную реализацию получения хеша пароля
 -        session_id = 1
 -        start_balance = 0.0
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
 +        session_id = 1
@@ -3271,7 +3261,6 @@
 -                                                                     delta_deposit - delta_withdraw)
 -
 -        #arrange_2
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -3285,18 +3274,15 @@
 +            OperationResponse.SUCCEED, delta_deposit - delta_withdraw
 +        )
 +
-+        # arrange_2
          client = Client(self.auth_source, self.data_source)
          account = client.login(correct_login, correct_password)
          Client.deposit(account, delta_deposit)
          Client.withdraw(account, delta_withdraw)
  
 -        #act
-+        # act
          ret_balance = Client.get_balance(account)
  
 -        #assert (сохранён оригинальный assert-текст)
-+        # assert (сохранён оригинальный assert-текст)
          assert ret_balance == (
 -                    delta_deposit - delta_withdraw), "getBalance after correct withdraw not equal to expected one"
 +            delta_deposit - delta_withdraw
@@ -3307,7 +3293,6 @@
 -        correct_login = "someLogin"
 -        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
          session_id = 1
@@ -3319,7 +3304,6 @@
 -        self.data_source.withdraw.return_value = OperationResponse(OperationResponse.NOT_LOGGED, None)
 -
 -        #arrange_2
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -3330,16 +3314,15 @@
 +            OperationResponse.NOT_LOGGED, None
 +        )
 +
-+        # arrange_2
          client = Client(self.auth_source, self.data_source)
          account = client.login(correct_login, correct_password)
          client.logout(account)
  
 -        #act
-+        # act
-         with pytest.raises(OperationException) as excinfo:
+-        with pytest.raises(OperationException) as excinfo:
 -            Client.withdraw(account, delta_withdraw), \
 -                f"Exception not thrown for withdraw after some server code({OperationResponse.code_to_error_message(OperationResponse.NOT_LOGGED)})"
++        with pytest.raises(OperationException) as excinfo:
 +            Client.withdraw(
 +                account, delta_withdraw
 +            ), f"Exception not thrown for withdraw after some server code({OperationResponse.code_to_error_message(OperationResponse.NOT_LOGGED)})"
@@ -3349,7 +3332,6 @@
 -        assert exc.response is not None, "Exception responce is null after exception(\"+OperationResponse.codeToErrorMessage(OperationResponse.NOT_LOGGED)+\") for withdraw"
 -        assert exc.response.code == OperationResponse.NOT_LOGGED, \
 -            "Exception code is not relevant to server answer after exception(\"+OperationResponse.codeToErrorMessage(OperationResponse.NOT_LOGGED)+\") for withdraw"
-+        # assert
 +        assert (
 +            exc.response is not None
 +        ), 'Exception responce is null after exception("+OperationResponse.codeToErrorMessage(OperationResponse.NOT_LOGGED)+") for withdraw'
@@ -3362,7 +3344,6 @@
 -        correct_login = "someLogin"
 -        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
-+        # arrange
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
          session_id = 1
@@ -3377,7 +3358,6 @@
 -        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
 -
 -        #arrange_2
-+        # record
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
@@ -3394,16 +3374,14 @@
 +            OperationResponse.SUCCEED, start_balance
 +        )
 +
-+        # arrange_2
          client = Client(self.auth_source, self.data_source)
          account = client.login(correct_login, correct_password)
          client.logout(account)
-@@ -419,68 +532,82 @@
+@@ -419,70 +460,74 @@
              pass
          new_account = client.login(correct_login, correct_password)
  
 -        #act
-+        # act
          balance_after = Client.get_balance(new_account)
  
 -        #assert
@@ -3414,7 +3392,6 @@
 -        OperationResponse.CONNECTION_ERROR,
 -        OperationResponse.UNDEFINED_ERROR,
 -    ])
-+        # assert
 +        assert (
 +            balance_after == start_balance
 +        ), "After not logged withdraw balance was changed"
@@ -3428,31 +3405,52 @@
 +        ],
 +    )
      def test_client_withdraw_exceptions(self, exception_code):
-         # arrange
-         correct_login = "someLogin"
-         correct_password = "somePassword"
+-        # arrange
+-        correct_login = "someLogin"
+-        correct_password = "somePassword"
 -        encoded_password = AccountManager.get_encoded_password(correct_password)
+-        session_id = 1
+-        start_balance = 0.0
++        correct_login = "someLogin"
++        correct_password = "somePassword"
 +        session_id = 1
-+        delta_correct_withdraw = 100.0
-+
-+        # record
+         delta_correct_withdraw = 100.0
+ 
+-        # record
+-        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
 +        self.auth_source.login.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, session_id
 +        )
-+        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
-+
-+        # arrange_2
+         self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
+ 
+-        # arrange_2
+-        client = Client(self.auth_source, self.data_source)
+-        a = client.login(correct_login, correct_password)
+-
+-        # act
+-        with pytest.raises(OperationException) as excinfo:
+-            Client.withdraw(a, delta_correct_withdraw), \
+-                f"Exception not thrown for deposit after some server code({OperationResponse.code_to_error_message(exception_code)})"
 +        client = Client(self.auth_source, self.data_source)
 +        a = client.login(correct_login, correct_password)
 +
-+        # act
 +        with pytest.raises(OperationException) as excinfo:
 +            Client.withdraw(
 +                a, delta_correct_withdraw
 +            ), f"Exception not thrown for deposit after some server code({OperationResponse.code_to_error_message(exception_code)})"
-+        exc = excinfo.value
-+
-+        # assert
+         exc = excinfo.value
+ 
+-        # assert
+-        assert exc.response is not None, \
+-            f"Exception response is null for withdraw after server code({OperationResponse.code_to_error_message(exception_code)})"
+-        assert exc.response.code == exception_code, \
+-            f"Exception code is not relevant to server answer for withdraw after server code({OperationResponse.code_to_error_message(exception_code)})"
+-
+-    @pytest.mark.parametrize("exception_code", [
+-        OperationResponse.NOT_LOGGED,
+-        OperationResponse.CONNECTION_ERROR,
+-        OperationResponse.UNDEFINED_ERROR
+-    ])
 +        assert (
 +            exc.response is not None
 +        ), f"Exception response is null for withdraw after server code({OperationResponse.code_to_error_message(exception_code)})"
@@ -3468,48 +3466,17 @@
 +            OperationResponse.UNDEFINED_ERROR,
 +        ],
 +    )
-+    def test_client_withdraw_exceptions_get_balance(self, exception_code):
-+        # arrange
+     def test_client_withdraw_exceptions_get_balance(self, exception_code):
+-        # arrange
+-        correct_login = "someLogin"
+-        correct_password = "somePassword"
+-        encoded_password = AccountManager.get_encoded_password(correct_password)
 +        correct_login = "someLogin"
 +        correct_password = "somePassword"
          session_id = 1
          start_balance = 0.0
          delta_correct_withdraw = 100.0
  
-         # record
--        self.auth_source.login.return_value = OperationResponse(OperationResponse.SUCCEED, session_id)
--        self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
--
--        # arrange_2
--        client = Client(self.auth_source, self.data_source)
--        a = client.login(correct_login, correct_password)
--
--        # act
--        with pytest.raises(OperationException) as excinfo:
--            Client.withdraw(a, delta_correct_withdraw), \
--                f"Exception not thrown for deposit after some server code({OperationResponse.code_to_error_message(exception_code)})"
--        exc = excinfo.value
--
--        # assert
--        assert exc.response is not None, \
--            f"Exception response is null for withdraw after server code({OperationResponse.code_to_error_message(exception_code)})"
--        assert exc.response.code == exception_code, \
--            f"Exception code is not relevant to server answer for withdraw after server code({OperationResponse.code_to_error_message(exception_code)})"
--
--    @pytest.mark.parametrize("exception_code", [
--        OperationResponse.NOT_LOGGED,
--        OperationResponse.CONNECTION_ERROR,
--        OperationResponse.UNDEFINED_ERROR
--    ])
--    def test_client_withdraw_exceptions_get_balance(self, exception_code):
--        # arrange
--        correct_login = "someLogin"
--        correct_password = "somePassword"
--        encoded_password = AccountManager.get_encoded_password(correct_password)
--        session_id = 1
--        start_balance = 0.0
--        delta_correct_withdraw = 100.0
--
 -        # record
          self.auth_source.login.side_effect = [
              OperationResponse(OperationResponse.SUCCEED, session_id),
@@ -3522,18 +3489,152 @@
 +        )
          self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
 -        self.data_source.get_balance.return_value = OperationResponse(OperationResponse.SUCCEED, start_balance)
+-
+-        # Arrange_2
 +        self.data_source.get_balance.return_value = OperationResponse(
 +            OperationResponse.SUCCEED, start_balance
 +        )
- 
-         # Arrange_2
++
          client = Client(self.auth_source, self.data_source)
-@@ -496,5 +623,6 @@
+         a = client.login(correct_login, correct_password)
+         client.logout(a)
+@@ -492,9 +537,8 @@
+             pass
+         a = client.login(correct_login, correct_password)
+ 
+-        # act
          balance_after_withdraw = Client.get_balance(a)
  
-         # assert
+-        # assert
 -        assert balance_after_withdraw == start_balance, \
 -            "After not logged withdraw the balance was changed"
 +        assert (
 +            balance_after_withdraw == start_balance
 +        ), "After not logged withdraw the balance was changed"
+--- /dev/null
++++ after/tests/test_regressions.py
+@@ -0,0 +1,124 @@
++from unittest.mock import Mock, create_autospec, patch
++
++import pytest
++import requests
++
++from ru.hse.Account import Account
++from ru.hse.IAccountDataSource import IAccountDataSource
++from ru.hse.IAuthorizationSource import IAuthorizationSource
++from ru.hse.OperationException import OperationException
++from ru.hse.OperationResponse import OperationResponse
++from ru.hse.client.AccountManager import AccountManager
++from ru.hse.client.ApiClient import ApiClient
++
++
++def test_zero_session_can_register_and_logout():
++    auth = create_autospec(IAuthorizationSource)
++    data = create_autospec(IAccountDataSource)
++    auth.register.return_value = OperationResponse(OperationResponse.SUCCEED, 0)
++    auth.logout.return_value = OperationResponse(OperationResponse.SUCCEED)
++    manager = AccountManager(auth, data)
++    account = manager.register("zero-session", "sample")
++    assert account is not None
++    assert account.active_session == 0
++    assert manager.logout(account)
++    auth.logout.assert_called_once_with("zero-session", 0)
++
++
++def test_unexpected_logout_code_is_wrapped_in_operation_exception():
++    auth = create_autospec(IAuthorizationSource)
++    data = create_autospec(IAccountDataSource)
++    auth.login.return_value = OperationResponse(OperationResponse.SUCCEED, 1)
++    auth.logout.return_value = OperationResponse(999)
++    manager = AccountManager(auth, data)
++    account = manager.login("user", "sample")
++    assert not manager.logout(account)
++    error = manager.get_exceptions()[-1]
++    assert isinstance(error, OperationException)
++    assert error.response.code == OperationResponse.INCORRECT_RESPONSE
++
++
++@pytest.mark.parametrize("method", ["withdraw", "deposit", "get_balance"])
++def test_balance_methods_reject_non_float_success_payload(method):
++    data = create_autospec(IAccountDataSource)
++    getattr(data, method).return_value = OperationResponse(
++        OperationResponse.SUCCEED, "bad"
++    )
++    account = Account("user")
++    account.init_data_storage(data)
++    account.active_session = 1
++    args = () if method == "get_balance" else (10.0,)
++    result = getattr(account, method)(*args)
++    assert result.code == OperationResponse.INCORRECT_RESPONSE
++
++
++@pytest.mark.parametrize(
++    "method,args,path",
++    [
++        ("withdraw", ("user", 1, 2.0), "/account/withdraw"),
++        ("deposit", ("user", 1, 2.0), "/account/deposit"),
++        ("get_balance", ("user", 1), "/account/balance"),
++        ("register", ("user", "sample"), "/register"),
++        ("login", ("user", "sample"), "/login"),
++        ("logout", ("user", 1), "/account/logout"),
++    ],
++)
++def test_http_requests_keep_tls_verification_and_timeout(method, args, path):
++    with patch("ru.hse.client.ApiClient.requests.post") as post:
++        post.return_value.text = "0"
++        result = getattr(ApiClient("https://example.test"), method)(*args)
++    assert result.code == OperationResponse.SUCCEED
++    assert post.call_args.args == ("https://example.test" + path,)
++    assert post.call_args.kwargs["timeout"] == 10
++    assert post.call_args.kwargs.get("verify", True) is True
++
++
++@pytest.mark.parametrize(
++    "error,code",
++    [
++        (requests.ConnectionError("offline"), OperationResponse.CONNECTION_ERROR),
++        (requests.Timeout("timeout"), OperationResponse.UNDEFINED_ERROR),
++    ],
++)
++def test_http_errors_preserve_response_codes(error, code):
++    with patch("ru.hse.client.ApiClient.requests.post", side_effect=error):
++        result = ApiClient("https://example.test").get_balance("user", 1)
++    assert result.code == code
++
++
++@pytest.mark.parametrize("host", ["localhost; echo injected", "-c", "host\ncommand"])
++def test_ping_rejects_command_injection(host):
++    with patch("ru.hse.client.ApiClient.subprocess.run") as run:
++        assert not ApiClient("https://example.test").ping(host, 1)
++    run.assert_not_called()
++
++
++def test_ping_retries_without_shell():
++    with (
++        patch("ru.hse.client.ApiClient.shutil.which", return_value="/usr/bin/ping"),
++        patch("ru.hse.client.ApiClient.subprocess.run") as run,
++    ):
++        run.side_effect = [Mock(returncode=1), Mock(returncode=0)]
++        assert ApiClient("https://example.test").ping("localhost", 2)
++    assert run.call_count == 2
++    assert run.call_args.args[0][-1] == "localhost"
++    assert run.call_args.kwargs.get("shell", False) is False
++
++
++def test_response_with_body_can_be_printed():
++    response = OperationResponse(OperationResponse.UNDEFINED_ERROR, "details")
++    assert str(response) == "UNDEFINED ERROR[details]"
++    assert str(OperationException(response)) == str(response)
++
++
++@pytest.mark.parametrize("text", ["bad", "-1", "0|2|not-base64", "0|bad|body"])
++def test_malformed_wire_response_returns_error(text):
++    assert OperationResponse.from_string(text).code == OperationResponse.UNDEFINED_ERROR
++
++
++def test_nested_wire_response_roundtrip():
++    original = OperationResponse(4, OperationResponse(5, "details|with|separator"))
++    parsed = OperationResponse.from_string(original.to_result_string())
++    assert parsed.code == 4
++    assert parsed.body.code == 5
++    assert parsed.body.body == "details|with|separator"

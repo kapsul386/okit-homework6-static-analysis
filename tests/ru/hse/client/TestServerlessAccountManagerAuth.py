@@ -15,23 +15,18 @@ class TestServerlessAccountManagerAuth:
         self.auth_source = mock.create_autospec(IAuthorizationSource)
 
     def test_login_success(self):
-        # arrange
         correct_login = "user"
         correct_password = "somePassword"
         correct_session = 1
 
-        # record
         self.auth_source.login.return_value = OperationResponse(
             OperationResponse.SUCCEED, correct_session
         )
 
-        # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
 
-        # act
         account = account_manager.login(correct_login, correct_password)
 
-        # assert
         assert account is not None, "Account is null after succeed login"
         assert account.active_session == correct_session, "Account session is incorrect"
         assert (
@@ -39,19 +34,15 @@ class TestServerlessAccountManagerAuth:
         ), "Exceptions should be empty after successful login"
 
     def test_call_login_invalid_credentials(self):
-        # arrange
         correct_login = "user"
-        incorrect_password = "wrongPassword"  # Исправлено: должно отличаться от корректного пароля в коде Java (в оригинале оба были somePassword)
+        incorrect_password = "wrongPassword"
 
-        # record
         self.auth_source.login.return_value = OperationResponse(
             OperationResponse.NO_USER_INCORRECT_PASSWORD, None
         )
 
-        # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
 
-        # act
         account = account_manager.login(correct_login, incorrect_password)
         exceptions = account_manager.get_exceptions()
 
@@ -60,7 +51,6 @@ class TestServerlessAccountManagerAuth:
         else:
             exc = None
 
-        # assert
         assert (
             account is None
         ), "Account is not null after login with invalid credentials"
@@ -82,25 +72,20 @@ class TestServerlessAccountManagerAuth:
             )
 
     def test_call_login_already_logged_remote(self):
-        # arrange
         correct_login = "user"
         incorrect_password = "somePassword"
         correct_session = 1
 
-        # record
         self.auth_source.login.return_value = OperationResponse(
             OperationResponse.ALREADY_LOGGED, correct_session
         )
 
-        # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
 
-        # act
         account = account_manager.login(correct_login, incorrect_password)
         exceptions = account_manager.get_exceptions()
         exc = exceptions[0] if exceptions else None
 
-        # Asserts
         assert (
             account is None
         ), "Account не должен быть создан при уже существующей авторизации"
@@ -116,29 +101,22 @@ class TestServerlessAccountManagerAuth:
         ), "Неверный код ошибки ALREADY_LOGGED"
 
     def test_call_login_already_logged_local(self):
-        # arrange
         correct_login = "user"
         incorrect_password = "somePassword"
         correct_session = 1
 
-        # record
         self.auth_source.login.side_effect = [
             OperationResponse(OperationResponse.SUCCEED, correct_session),
             OperationResponse(OperationResponse.ALREADY_LOGGED, correct_session),
         ]
 
-        # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
         account_manager.login(correct_login, incorrect_password)
 
-        # act
         account = account_manager.login(correct_login, incorrect_password)
         exceptions = account_manager.get_exceptions()
-        exc = (
-            exceptions[-1] if exceptions else None
-        )  # Последний exception после повторного вызова login
+        exc = exceptions[-1] if exceptions else None
 
-        # Asserts аналогичны предыдущему тесту с поправкой на локальный кеш:
         assert (
             account is None
         ), "Account is not null after already logged state from local cache for login"
@@ -155,14 +133,11 @@ class TestServerlessAccountManagerAuth:
             exc.response.code == OperationResponse.ALREADY_LOGGED
         ), "Response code is not ALREADY LOGGED after already logged state from local cache for login"
 
-    # here
     def test_logout_success(self):
-        # arrange
         correct_login = "user"
         correct_password = "somePassword"
         correct_session = 1
 
-        # record
         self.auth_source.login.return_value = OperationResponse(
             OperationResponse.SUCCEED, correct_session
         )
@@ -170,14 +145,11 @@ class TestServerlessAccountManagerAuth:
             OperationResponse.SUCCEED, None
         )
 
-        # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
         account = account_manager.login(correct_login, correct_password)
 
-        # act
         logout_result = account_manager.logout(account)
 
-        # assert
         assert (
             logout_result is True
         ), "False returned after succeed call of logout on correct state and credentials"
@@ -186,12 +158,10 @@ class TestServerlessAccountManagerAuth:
         ), "Exceptions happens during succeed call of logout on correct state and credentials"
 
     def test_logout_not_logged_remote(self):
-        # arrange
         correct_login = "user"
         correct_password = "somePassword"
         correct_session = 1
 
-        # record
         self.auth_source.login.return_value = OperationResponse(
             OperationResponse.SUCCEED, correct_session
         )
@@ -199,15 +169,12 @@ class TestServerlessAccountManagerAuth:
             OperationResponse.NOT_LOGGED, None
         )
 
-        # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
         account = account_manager.login(correct_login, correct_password)
 
-        # act
         logout_result = account_manager.logout(account)
         exc = account_manager.get_exceptions()[0]
 
-        # assert
         assert (
             logout_result is False
         ), "Logout result is true for not_logged code from remote server during logout"
@@ -225,12 +192,10 @@ class TestServerlessAccountManagerAuth:
         ), "Response code is not NOT LOGGED not_logged code from remote server during logout"
 
     def test_logout_not_logged_local(self):
-        # arrange
         correct_login = "user"
         correct_password = "somePassword"
         correct_session = 1
 
-        # record
         self.auth_source.login.return_value = OperationResponse(
             OperationResponse.SUCCEED, correct_session
         )
@@ -238,16 +203,13 @@ class TestServerlessAccountManagerAuth:
             OperationResponse.SUCCEED, None
         )
 
-        # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
         account = account_manager.login(correct_login, correct_password)
-        account_manager.logout(account)  # First logout call
+        account_manager.logout(account)
 
-        # act
-        logout_result = account_manager.logout(account)  # Second logout attempt
+        logout_result = account_manager.logout(account)
         exc = account_manager.get_exceptions()[0]
 
-        # assert
         assert (
             logout_result is False
         ), "Logout result is true for logout call with no account in cache"
@@ -265,9 +227,7 @@ class TestServerlessAccountManagerAuth:
         ), "Response code is not NOT LOGGED for logout call with no account in cache"
 
     def test_account_manager_init_null_argument_first(self):
-        # arrange
 
-        # act
         with pytest.raises(OperationException) as excinfo:
             AccountManager(None, self.data_source)
 
@@ -286,8 +246,6 @@ class TestServerlessAccountManagerAuth:
         ), "Exception response body is not null after account manager init with first null argument"
 
     def test_account_manager_init_null_argument_second(self):
-        # arrange
-        # act
         with pytest.raises(OperationException) as excinfo:
             AccountManager(self.auth_source, None)
 
@@ -306,8 +264,6 @@ class TestServerlessAccountManagerAuth:
         ), "Exception response body is not null after account manager init with second null argument"
 
     def test_account_manager_init_null_argument_both(self):
-        # arrange
-        # act
         with pytest.raises(OperationException) as excinfo:
             AccountManager(None, None)
 
@@ -325,19 +281,13 @@ class TestServerlessAccountManagerAuth:
             exc.response.body is None
         ), "Exception response body is not null after account manager init with both null arguments"
 
-    # Тесты для login с null аргументами
     def test_login_null_argument_first(self):
-        # arrange
         account_manager = AccountManager(self.auth_source, self.data_source)
 
-        # act
         account = account_manager.login(None, "password")
-        exceptions = (
-            account_manager.get_exceptions()
-        )  # Предполагаем метод get_exceptions() вместо Java-коллекции
+        exceptions = account_manager.get_exceptions()
         exc = exceptions[0] if exceptions else None
 
-        # Assert
         assert (
             account is None
         ), "Account is not null after login call with first null argument"
@@ -355,15 +305,12 @@ class TestServerlessAccountManagerAuth:
         ), "Exception response body is not null after login call with first null argument"
 
     def test_login_null_argument_second(self):
-        # arrange
         account_manager = AccountManager(self.auth_source, self.data_source)
 
-        # act
         account = account_manager.login("user1", None)
         exceptions = account_manager.get_exceptions()
         exc = exceptions[0] if exceptions else None
 
-        # assert
         assert (
             account is None
         ), "Account is not null after login call with second null argument"
@@ -381,15 +328,12 @@ class TestServerlessAccountManagerAuth:
         ), "Exception response body is not null after login call with second null argument"
 
     def test_logout_null_account(self):
-        # arrange
         account_manager = AccountManager(self.auth_source, self.data_source)
 
-        # act
         logout_result = account_manager.logout(None)
         exceptions = account_manager.get_exceptions()
         exc = exceptions[0] if exceptions else None
 
-        # assert
         assert (
             not logout_result
         ), "Logout result is true after logout call with null argument"
@@ -407,13 +351,11 @@ class TestServerlessAccountManagerAuth:
         ), "Exception response body is not null after logout call with null argument"
 
     def test_logout_incorrect_session(self):
-        # arrange
         correct_login = "user"
         correct_password = "somePassword"
         correct_session = 1
         incorrect_session = 9
 
-        # record
         self.auth_source.login.return_value = OperationResponse(
             OperationResponse.SUCCEED, correct_session
         )
@@ -421,17 +363,14 @@ class TestServerlessAccountManagerAuth:
             OperationResponse.INCORRECT_SESSION, None
         )
 
-        # arrange_2
         account_manager = AccountManager(self.auth_source, self.data_source)
         account = account_manager.login(correct_login, correct_password)
-        account.active_session = incorrect_session  # assuming activeSession is named as active_session in Python
+        account.active_session = incorrect_session
 
-        # act
         logout_result = account_manager.logout(account)
         exceptions = account_manager.get_exceptions()
         exc = exceptions[0] if exceptions else None
 
-        # assert
         assert (
             not logout_result
         ), "logout result is true for logout call with server answer INCORRECT SESSION"

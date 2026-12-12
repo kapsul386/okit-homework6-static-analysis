@@ -50,7 +50,7 @@ class TestServerClientSystem:
         for dependency in jar.parent.glob("*.jar"):
             shutil.copy2(dependency, workdir / dependency.name)
         with (workdir / "server.log").open("w", encoding="utf-8") as log:
-            # Only the supplied JAR is executed, using a resolved Java path, without a shell.
+            # Путь к Java уже найден, имя JAR задано в тесте.
             process = Popen(  # nosec B603
                 [java, "-jar", jar.name],
                 cwd=workdir,
@@ -75,7 +75,7 @@ class TestServerClientSystem:
         login = f"loginRegisterCorrect_{uuid4().hex[:16]}"
         account = self.client.register(login, "somePassword")
         assert account is not None
-        # HSQLDB identity values start at zero; zero is a valid active session.
+        # У первой сессии номер 0, поэтому проверяем именно None.
         assert account.active_session is not None
         assert self.client.logout(account)
 

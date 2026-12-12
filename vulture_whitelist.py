@@ -25,5 +25,5 @@ OperationResponse.NULL_ARGUMENT_EXCEPTION
 Mock.return_value
 Mock.side_effect
 
-# Called by pytest via autouse=True, not by a Python reference.
+# pytest сам вызывает эту фикстуру через autouse=True.
 server_for_tests

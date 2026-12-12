@@ -13,17 +13,14 @@ class TestServerlessAccountModuleData:
         self.data_source = mock.create_autospec(IAccountDataSource)
 
     def test_deposit_no_source(self):
-        # arrange
         correct_login = "user"
         correct_session = 1
         delta_correct = 100.0
         account = Account(correct_login)
         account.active_session = correct_session
 
-        # act
         response = account.deposit(delta_correct)
 
-        # assert
         assert (
             response is not None
         ), "Deposit function return is null for connection error"
@@ -33,27 +30,20 @@ class TestServerlessAccountModuleData:
         assert response.body is None, "Body should be null for connection error"
 
     def test_deposit_success(self):
-        # arrange
         correct_login = "user"
         correct_session = 1
         delta_correct = 100.0
 
-        # record
         self.data_source.deposit.return_value = OperationResponse(
             OperationResponse.SUCCEED, delta_correct
         )
 
-        # arrange_2
         account = Account(correct_login)
-        account.init_data_storage(
-            self.data_source
-        )  # Метод инициализации dataSource, возможно другой название
+        account.init_data_storage(self.data_source)
         account.active_session = correct_session
 
-        # act
         response = account.deposit(delta_correct)
 
-        # assert
         assert response is not None, "Response is null for correct deposit"
         assert (
             response.code == OperationResponse.SUCCEED
@@ -68,7 +58,6 @@ class TestServerlessAccountModuleData:
             response.body, delta_correct, rel_tol=1e-3
         ), "Returned balance after correct deposit is not equal to value added by deposit"
 
-    # Для параметраризованных тестов:
     @pytest.mark.parametrize(
         "exception_code",
         [
@@ -78,23 +67,18 @@ class TestServerlessAccountModuleData:
         ],
     )
     def test_deposit_exceptions(self, exception_code):
-        # arrange
         correct_login = "user"
         correct_session = 1
         delta_correct = 100.0
 
-        # record
         self.data_source.deposit.return_value = OperationResponse(exception_code, None)
 
-        # arrange_2
         account = Account(correct_login)
         account.init_data_storage(self.data_source)
         account.active_session = correct_session
 
-        # act
         response = account.deposit(delta_correct)
 
-        # assert
         code_message = OperationResponse.code_to_error_message(exception_code)
         assert (
             response is not None
@@ -107,17 +91,14 @@ class TestServerlessAccountModuleData:
         ), f"Reponse data field is not null for server code where it needs to be so({code_message})"
 
     def test_withdraw_no_source(self):
-        # arrange
         correct_login = "user"
         correct_session = 1
         delta_withdraw = 100.0
         account = Account(correct_login)
-        account.active_session = correct_session  # Здесь может быть ошибка, если session не инициализирована корректно
+        account.active_session = correct_session
 
-        # act
         response = account.withdraw(delta_withdraw)
 
-        # assert
         assert (
             response is not None
         ), "Response is not null for withdraw on not connected account"
@@ -129,26 +110,21 @@ class TestServerlessAccountModuleData:
         ), "Response code is not null for withdraw on not connected account"
 
     def test_withdraw_no_money(self):
-        # arrange
         correct_login = "user"
         correct_session = 1
         init_balance = 50.0
         delta_too_much_withdraw = 100.0
 
-        # record
         self.data_source.withdraw.return_value = OperationResponse(
             OperationResponse.NO_MONEY, init_balance
         )
 
-        # arrange_2
         account = Account(correct_login)
         account.init_data_storage(self.data_source)
         account.active_session = correct_session
 
-        # Act
         response = account.withdraw(delta_too_much_withdraw)
 
-        # Assert
         assert response is not None, "Response is null for too-much call on withdraw"
         assert (
             response.code == OperationResponse.NO_MONEY
@@ -158,13 +134,11 @@ class TestServerlessAccountModuleData:
         ), "Response data is not a start balance for NO_MONEY on too-much withdraw"
 
     def test_withdraw_success(self):
-        # arrange
         correct_login = "user"
         correct_session = 1
         delta_correct_deposit = 100.0
         delta_correct_withdraw = 100.0
 
-        # record
         deposit_response = OperationResponse(
             OperationResponse.SUCCEED, delta_correct_deposit
         )
@@ -174,16 +148,13 @@ class TestServerlessAccountModuleData:
         self.data_source.deposit.return_value = deposit_response
         self.data_source.withdraw.return_value = withdraw_response
 
-        # arrange_2
         account = Account(correct_login)
         account.init_data_storage(self.data_source)
         account.active_session = correct_session
         account.deposit(delta_correct_deposit)
 
-        # act
         response = account.withdraw(delta_correct_withdraw)
 
-        # assert
         assert response is not None, "Response is null for correct withdraw"
         assert (
             response.code == OperationResponse.SUCCEED
@@ -207,23 +178,18 @@ class TestServerlessAccountModuleData:
         ],
     )
     def test_withdraw_exceptions(self, exception_code):
-        # arrange
         correct_login = "user"
         correct_session = 1
         delta_correct_withdraw = 100.0
 
-        # record
         self.data_source.withdraw.return_value = OperationResponse(exception_code, None)
 
-        # arrange_2
         account = Account(correct_login)
         account.init_data_storage(self.data_source)
         account.active_session = correct_session
 
-        # act
         response = account.withdraw(delta_correct_withdraw)
 
-        # assert
         assert (
             response is not None
         ), f"Response is null for withdraw with server code ({OperationResponse.code_to_error_message(exception_code)})"
@@ -235,16 +201,13 @@ class TestServerlessAccountModuleData:
         ), f"Withdraw result body not null for server code {OperationResponse.code_to_error_message(exception_code)}"
 
     def test_get_balance_no_source(self):
-        # arrange
         correct_login = "user"
         correct_session = 1
         account = Account(correct_login)
         account.active_session = correct_session
 
-        # act
         response = account.get_balance()
 
-        # assert
         assert (
             response is not None
         ), "Response is null for getBalance on not connected account"
@@ -256,22 +219,18 @@ class TestServerlessAccountModuleData:
         ), "Response data body should be None when no dataSource initialized"
 
     def test_get_balance_success(self):
-        # arrange
         correct_login = "user"
         correct_session = 1
         init_balance = 50.0
 
-        # record
         self.data_source.get_balance.return_value = OperationResponse(
             OperationResponse.SUCCEED, init_balance
         )
 
-        # arrange_2
         account = Account(correct_login)
         account.init_data_storage(self.data_source)
         account.active_session = correct_session
 
-        # act
         response = account.get_balance()
 
         assert response is not None, "Response is null for correct getBalance"
@@ -288,7 +247,6 @@ class TestServerlessAccountModuleData:
             response.body, init_balance, rel_tol=1e-3
         ), "Response data is not equal to balance according to correct getBalance"
 
-    # Параметризованный тест для проверки исключений
     @pytest.mark.parametrize(
         "exception_code",
         [
@@ -298,23 +256,18 @@ class TestServerlessAccountModuleData:
         ],
     )
     def test_get_balance_exceptions(self, exception_code):
-        # arrange
         correct_login = "user"
         correct_session = 1
 
-        # record
         error_response = OperationResponse(exception_code, None)
         self.data_source.get_balance.return_value = error_response
 
-        # arrange_2
         account = Account(correct_login)
         account.init_data_storage(self.data_source)
         account.active_session = correct_session
 
-        # act
         response = account.get_balance()
 
-        # assert
         assert (
             response is not None
         ), f"Response is null for getBalance with server code {OperationResponse.code_to_error_message(exception_code)}"
@@ -326,13 +279,10 @@ class TestServerlessAccountModuleData:
         ), f"Response data is not null for getBalance with server code ({OperationResponse.code_to_error_message(exception_code)})"
 
     def test_account_get_login(self):
-        # arrange
         correct_login = "user"
 
-        # act
         account = Account(correct_login)
 
-        # assert
         assert (
             correct_login == account.get_login()
         ), "account login is not equal to passed throw constructor"
