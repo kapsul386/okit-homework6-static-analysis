@@ -20,14 +20,14 @@ python -m venv .venv
 Если нужны только тесты, последнюю команду можно заменить на
 `.venv\Scripts\python.exe -m pytest -q`.
 
-## Где смотреть результат
-
-- После локального запуска открой `reports/current/report.md`. Если что-то
-  упало, последняя запись покажет команду и ошибку.
-- На GitHub открой [Actions](https://github.com/kapsul386/okit-homework6-static-analysis/actions)
-  и выбери запуск. В `static-analysis-report` лежат отчёт, логи и результаты pytest.
-- Чтобы сравнить код с исходным заданием, открой [changes.diff](reports/changes.diff).
-  Строки со знаком `-` удалены, а со знаком `+` добавлены.
-
-Сервер запускается и останавливается сам. Переменная `SERVER_URL` нужна только
+Сервер запускается и останавливается автоматически. Переменная `SERVER_URL` нужна только
 для проверки уже запущенного совместимого сервера.
+
+## Где посмотреть результаты
+
+- После локального запуска отчёт сохраняется в `reports/current/report.md`.
+  Если проверка завершилась с ошибкой, в конце отчёта видны команда и текст ошибки.
+- На GitHub результаты доступны во вкладке [Actions](https://github.com/kapsul386/okit-homework6-static-analysis/actions).
+  На странице нужного запуска можно скачать архив `static-analysis-report` с отчётом, логами и результатами pytest.
+- Изменения относительно исходного задания собраны в [changes.diff](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/changes.diff).
+  Знак `-` отмечает удалённые строки, а `+` добавленные.

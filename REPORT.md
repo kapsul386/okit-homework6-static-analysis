@@ -11,10 +11,10 @@
 
 | Состояние проекта | Что показали проверки |
 |---|---|
-| Исходный архив | [Black](reports/baseline-original/01-black.txt) вернул 123, [flake8](reports/baseline-original/02-flake8.txt) указал место ошибки, [pytest](reports/baseline-original/07-pytest.txt) остановился при сборе с кодом 2 |
-| Исправлен только отступ | [60 тестов упали](reports/baseline-parsable/07-pytest.txt), 11 прошли. [Pyrefly](reports/baseline-parsable/04-pyrefly.txt) нашёл 18 ошибок |
+| Исходный архив | [Black](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-original/01-black.txt) вернул 123, [flake8](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-original/02-flake8.txt) указал место ошибки, [pytest](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-original/07-pytest.txt) остановился при сборе с кодом 2 |
+| Исправлен только отступ | [60 тестов упали](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-parsable/07-pytest.txt), 11 прошли. [Pyrefly](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-parsable/04-pyrefly.txt) нашёл 18 ошибок |
 
-Дальше для сравнения беру второй запуск. В нём уже видны ошибки,
+Для сравнения подходит второй запуск. В нём уже видны ошибки,
 которые скрывал неправильный отступ.
 
 ### После исправлений
@@ -33,14 +33,46 @@
 Затем запустились pytest, Vulture для `src` и `tests` вместе и Bandit для `tests`.
 У всех трёх код возврата 0.
 
-В архиве для сдачи копия отчёта из GitHub Actions лежит в `reports/github/report.md`.
+В архиве для сдачи полный вывод проверок находится в `reports/github/report.md`.
+Ссылки на исходные логи и сравнение кода ведут на GitHub.
+
+<details>
+<summary>Примеры вывода до и после исправлений</summary>
+
+После правки одного отступа
+
+```text
+13 files would be reformatted, 3 files would be left unchanged.
+src\ru\hse\Account.py:1:1: F401 'string' imported but unused
+src\ru\hse\Account.py:25:5: CCR001 Cognitive complexity is too high (11 > 7)
+ INFO 18 errors
+src\ru\hse\Account.py:60: unreachable code after 'return' (100% confidence)
+>> Issue: [B311:blacklist] Standard pseudo-random generators are not suitable for security/cryptographic purposes.
+60 failed, 11 passed in 13.73s
+```
+
+Фрагменты вывода GitHub Actions после исправлений. Время выполнения зависит от запуска.
+
+```text
+19 files would be left unchanged.
+ INFO 0 errors
+	No issues identified.
+94 passed in 5.44s
+	No issues identified.
+```
+
+Flake8, проверка сложности и Vulture завершились без сообщений с кодом 0.
+Bandit запускался дважды, для клиента и для тестов.
+
+</details>
+
 В логах первых запусков личные пути заменены на относительные, а каталог
 интерпретатора обозначен как `<Python312>`. Тексты ошибок и коды возврата сохранены.
 
 ## 2. Форматирование и flake8
 
-Полный вывод до исправления: [black](reports/baseline-parsable/01-black.txt),
-[flake8](reports/baseline-parsable/02-flake8.txt).
+Полный вывод до исправления: [black](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-parsable/01-black.txt),
+[flake8](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-parsable/02-flake8.txt).
 Итоговый вывод находится в автоматически сформированном фактическом отчёте.
 
 | Замечание | Количество до | Исправление |
@@ -60,7 +92,7 @@ CCR001 исключается только на шаге 2, затем отде�
 
 ## 3. Когнитивная сложность
 
-До исправления [проверка CCR001](reports/baseline-parsable/03-complexity.txt)
+До исправления [проверка CCR001](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-parsable/03-complexity.txt)
 показывала четыре метода выше порога:
 
 | Метод | До | Изменение |
@@ -81,7 +113,7 @@ CCR001 исключается только на шаге 2, затем отде�
 
 ## 4. Какие ошибки нашёл Pyrefly
 
-Полный вывод: [pyrefly до](reports/baseline-parsable/04-pyrefly.txt).
+Полный вывод: [pyrefly до](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-parsable/04-pyrefly.txt).
 Номера строк ниже относятся к этому логу, до форматирования.
 
 | Файл и строка | Ошибка до | Исправление |
@@ -123,9 +155,9 @@ CCR001 исключается только на шаге 2, затем отде�
 
 ## 5. Мёртвый код и vulture
 
-До: [vulture src](reports/baseline-parsable/05-vulture.txt),
-[vulture src и tests](reports/baseline-parsable/08-vulture-tests.txt).
-После, без белого списка: [разобранные остаточные замечания](reports/vulture-reviewed.txt).
+До: [vulture src](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-parsable/05-vulture.txt),
+[vulture src и tests](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-parsable/08-vulture-tests.txt).
+После, без белого списка: [разобранные остаточные замечания](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/vulture-reviewed.txt).
 
 Реальный мёртвый код удалён:
 
@@ -157,9 +189,9 @@ CCR001 исключается только на шаге 2, затем отде�
 
 ## 6. Что нашёл Bandit в клиенте
 
-До: [bandit src](reports/baseline-parsable/06-bandit.txt).
+До: [bandit src](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-parsable/06-bandit.txt).
 Полный повторный анализ src с `--ignore-nosec`:
-[bandit-src-reviewed.json](reports/bandit-src-reviewed.json).
+[bandit-src-reviewed.json](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/bandit-src-reviewed.json).
 
 | Правило | Причина | Решение |
 |---|---|---|
@@ -180,7 +212,7 @@ CCR001 исключается только на шаге 2, затем отде�
 
 ### Почему остались три исключения
 
-В [повторной проверке](reports/bandit-src-reviewed.json) с `--ignore-nosec`
+В [повторной проверке](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/bandit-src-reviewed.json) с `--ignore-nosec`
 видны все три предупреждения. Для `src` нет фильтра по уровню риска или уверенности.
 
 - **B403 в OperationResponse.py.** Метод `_response_to_string` использует
@@ -194,9 +226,9 @@ CCR001 исключается только на шаге 2, затем отде�
 
 ## 7. Что нашлось в тестах
 
-Исходные необработанные замечания: [bandit tests до](reports/baseline-parsable/09-bandit-tests.txt).
+Исходные необработанные замечания: [bandit tests до](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/baseline-parsable/09-bandit-tests.txt).
 После изменений, без учёта директив и без тестовой конфигурации:
-[bandit-tests-reviewed.json](reports/bandit-tests-reviewed.json).
+[bandit-tests-reviewed.json](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/bandit-tests-reviewed.json).
 
 После исправлений Bandit запустили ещё раз без `bandit-tests.yaml` и с `--ignore-nosec`.
 В JSON осталось 202 предупреждения. У каждого указаны строка и фрагмент кода.
@@ -297,7 +329,7 @@ CONNECTION_ERROR для отказа соединения и UNDEFINED_ERROR д�
 | `.gitignore` | Кэши, файлы IDE, базы, окружение и результаты отдельных запусков остаются вне Git |
 | `.gitattributes` | Задаёт LF для Python, YAML и TOML. Git хранит JAR как двоичные файлы |
 
-В [сравнении с исходником](reports/changes.diff) видны изменения в `src` и `tests`,
+В [сравнении с исходником](https://github.com/kapsul386/okit-homework6-static-analysis/blob/5eb76a0111ec9aae77aa8accbbba0a9832d73cf5/reports/changes.diff) видны изменения в `src` и `tests`,
 включая форматирование и удаление старых комментариев к тестам.
 Все 66 JAR-файлов остались исходными.
 
